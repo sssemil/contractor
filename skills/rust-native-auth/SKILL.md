@@ -13,7 +13,7 @@ Self-contained authentication architecture built on small traits, in-memory test
 - Define small traits in `crates/app` (or `crates/svc-auth/src/application`):
   - `AuthStore`: users, sessions, linked OAuth accounts.
   - `TokenStore` / `AtomicGuard`: single-use verification codes/tokens, attempt limits, resend cooldown, rate limits.
-  - `EmailSender`: Resend adapter for production + ignored local file outbox sink for dev.
+  - `EmailSender`: Resend adapter for production; for local dev without `RESEND_API_KEY`, use an ignored local file outbox on VPS/local, or a dev-only KV/DO outbox sink (or fail-closed `503 email_unavailable`) on Cloudflare Workers.
 - Wire **both** `MemoryStore` (for fast native `cargo test`) **and** production DB/KV/DO/Redis adapters through the **same** generic `AuthService<S, T, E>` in `application` — never duplicate auth/business logic directly in HTTP route handlers.
 - Enforce authentication on protected routes with a **typed `AuthSession` extractor/guard** so handlers cannot accidentally skip auth checks.
 

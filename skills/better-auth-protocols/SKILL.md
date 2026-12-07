@@ -19,7 +19,9 @@ Five relational tables (use Unix epoch ms/s integers or ISO timestamps consisten
 
 ### User-creation lifecycle hooks
 - **Before create**: assign a deterministic/random default avatar if `image` is empty.
-- **After create**: atomically provision the user's personal workspace (`organization` with `personal = 1`, `membership` with `role = 'owner'`, and default settings) in a single transaction/batch.
+- **After create**: provision the user's personal workspace (`organization` with `personal = 1`, `membership` with `role = 'owner'`, and default settings):
+  - **Monolith**: insert in the same DB transaction/batch.
+  - **Microservices (DB-per-service)**: never write to another service's DB from `svc-auth`; emit an idempotent `user.created` event (Queue/NATS) or invoke `svc-workspace`'s idempotent `ensure_personal_workspace` RPC (plus lazy idempotent provisioning on first workspace read as fallback).
 
 ## 2. HTTP Endpoints (`/api/auth/*`)
 
