@@ -12,7 +12,7 @@ description: Rust Cloudflare Workers with workers-rs, D1, KV, Durable Objects, a
 - **Never** add native OS TCP connection pools, external SQL/key-value servers, or container runtimes.
 - Keep `default-members` in root `Cargo.toml` set to host-testable crates (`core`/`contracts-common`/`svc-*-contract`, `proofs`, `app`) so `cargo test` and `cargo clippy` run cleanly on native Linux/macOS, and lint/check Worker crates separately with `--target wasm32-unknown-unknown`.
 - Wire production Worker routes through the same generic `application` service structs (`Service<D1Store, DoGuard, ...>`) that `MemoryStore` tests exercise — never duplicate domain or authorization logic directly in Worker route handlers.
-- Match the `worker` crate minor version to the installed `worker-build` binary (e.g., `worker = "0.9"` with `worker-build` 0.9), and pass the explicit crate directory in `[build] command = "worker-build --release ."` so workspace-root Wrangler invocations build cleanly.
+- Match the `worker` crate minor version to the installed `worker-build` binary (e.g., `worker = "0.9"` with `worker-build` 0.9), and set `[build] cwd = "."` or pass the explicit workspace-relative crate path (`command = "worker-build --release crates/<worker>"`) in `wrangler.toml` so workspace-root Wrangler invocations build cleanly.
 
 ## Storage ownership
 
