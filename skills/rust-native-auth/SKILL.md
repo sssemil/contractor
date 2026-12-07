@@ -9,12 +9,12 @@ Self-contained authentication architecture built on small traits, in-memory test
 
 ## Architecture
 
-- Mount auth endpoints under `/api/auth/*` (`request-code`, `verify-code`, `session`, `signout`, plus password/OAuth routes only when selected).
-- Define small traits in `crates/app` (or `crates/svc-auth`):
+- Mount auth endpoints under `/api/auth/*` matching the exact wire protocol in `better-auth-protocols` (`get-session`, `sign-out`, `update-user`, `revoke-other-sessions`, `email-otp/send-verification-otp`, `sign-in/email-otp`, plus password/OAuth endpoints only when selected).
+- Define small traits in `crates/app` (or `crates/svc-auth/src/application`):
   - `AuthStore`: users, sessions, linked OAuth accounts.
   - `TokenStore` / `AtomicGuard`: single-use verification codes/tokens, attempt limits, resend cooldown, rate limits.
   - `EmailSender`: Resend adapter for production + ignored local file outbox sink for dev.
-- Ship an in-memory `MemoryStore` so the full auth suite (signup, signin, code expiry, wrong-code attempts, replay rejection, rate limits, signout revocation) runs in milliseconds under `cargo test`.
+- Wire **both** `MemoryStore` (for fast native `cargo test`) **and** production DB/KV/DO/Redis adapters through the **same** generic `AuthService<S, T, E>` in `application` — never duplicate auth/business logic directly in HTTP route handlers.
 - Enforce authentication on protected routes with a **typed `AuthSession` extractor/guard** so handlers cannot accidentally skip auth checks.
 
 ## Security & UX invariants

@@ -32,14 +32,14 @@ All `POST` endpoints accept/return `application/json` and require `Origin` to ma
 - `POST /api/auth/revoke-other-sessions` (`{}`) → revokes every session for `session.userId` except the current session.
 
 ### Email OTP (Passwordless 6-Digit Code)
-- `POST /api/auth/email-otp/send-verification-otp` (`{ email, type: "sign-in" }`)
+- `POST /api/auth/email-otp/send-verification-otp` (`{ email, type: "sign-in" | "sign-up" }`)
   - Rate limit: **3 requests / 60s** per email/IP (`429`).
-  - Generates 6-digit numeric code, stores **hashed** with **300s (5 min) TTL** and **5 allowed attempts**.
+  - Generates 6-digit numeric code, stores **hashed** with **300s (5 min) TTL** and **5 allowed attempts**, bound to `(email, type)`.
   - Sends email via provider; returns `503` if delivery fails (never `200`).
-- `POST /api/auth/sign-in/email-otp` (`{ email, otp }`)
+- `POST /api/auth/sign-in/email-otp` (`{ email, otp, type: "sign-in" | "sign-up" }`)
   - Rate limit: **5 requests / 60s** (`429`).
   - Atomically compares hash and increments attempts on mismatch; consumes/deletes on match.
-  - Creates a verified user (`emailVerified = true`) on first verification or opens a session for the existing user. Sets `HttpOnly` session cookie.
+  - Enforces intent strictly: `sign-in` opens a session **only** for an existing user (never creates an account); `sign-up` creates a verified user (`emailVerified = true`) only when the email does not already exist. Sets `HttpOnly` session cookie.
 
 ### Email & Password
 - `POST /api/auth/sign-up/email` (`{ name, email, password, callbackURL }`)
