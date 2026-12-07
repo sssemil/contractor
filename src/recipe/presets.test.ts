@@ -31,6 +31,39 @@ describe('starting points', () => {
     }
     if (id === 'vps') expect(output).toContain('Hetzner VPS');
     if (id === 'lean') expect(output).not.toMatch(/Postgres|Better Auth|Chromium|Docker/);
+    if (id === 'kani-vps') {
+      expect(config.backend).toBe('rust');
+      expect(output).toContain('crates/core');
+      expect(output).toContain('crates/proofs');
+      expect(output).toContain('SQLX_OFFLINE=true');
+      expect(output).toContain('redis::aio::ConnectionManager');
+      expect(output).toContain('cargo kani -p proofs');
+      expect(output).not.toMatch(/Better Auth|Drizzle/);
+    }
+    if (id === 'kani-cf') {
+      expect(config.backend).toBe('rust');
+      expect(output).toContain('crates/proofs');
+      expect(output).toContain('workers-rs');
+      expect(output).toContain('worker::d1');
+      expect(output).toContain('cargo kani -p proofs');
+      expect(output).not.toMatch(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
+    }
+    if (id === 'kani-vps-services') {
+      expect(config.backend).toBe('rust');
+      expect(config.rustArchitecture).toBe('microservices');
+      expect(output).toContain('crates/contracts');
+      expect(output).toContain('crates/gateway');
+      expect(output).toContain('NATS JetStream');
+      expect(output).not.toMatch(/Better Auth|Drizzle/);
+    }
+    if (id === 'kani-cf-services') {
+      expect(config.backend).toBe('rust');
+      expect(config.rustArchitecture).toBe('microservices');
+      expect(output).toContain('crates/contracts');
+      expect(output).toContain('crates/gateway');
+      expect(output).toContain('Cloudflare Service Bindings');
+      expect(output).not.toMatch(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
+    }
   });
 
   it('preserves entered project details while replacing setup selections', () => {
@@ -61,6 +94,12 @@ describe('starting points', () => {
     config.ui.theme = 'dark';
     expect(matchingPreset(config)).toBeUndefined();
     expect(matchingPreset(emptyRecipe())).toBeUndefined();
+    const kaniVps = createPreset('kani-vps');
+    expect(matchingPreset(kaniVps)).toBe('kani-vps');
+    kaniVps.rustArchitecture = 'microservices';
+    expect(matchingPreset(kaniVps)).toBe('kani-vps-services');
+    kaniVps.backend = 'tanstack';
+    expect(matchingPreset(kaniVps)).toBeUndefined();
   });
 
   it('loads old saved choices as written instead of injecting the new defaults', () => {

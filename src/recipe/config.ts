@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { skillIds } from './skills';
 
 export const moduleIds = [
-  'monorepo', 'database', 'redis', 'docker', 'auth', 'email',
+  'monorepo', 'database', 'redis', 'kani', 'docker', 'auth', 'email',
   'password', 'emailCode', 'google', 'git', 'worktrees', 'runtime',
   'chromium', 'tailnet', 'cleanup', 'verification', 'demo', 'wrapup',
 ] as const;
@@ -14,6 +14,8 @@ export const MAX_RECIPE_BYTES = 2_000_000;
 const text = z.string().max(30_000);
 export const recipeSchema = z.object({
   version: z.literal(1),
+  backend: z.enum(['tanstack', 'rust']),
+  rustArchitecture: z.enum(['monolith', 'microservices']),
   product: z.object({
     name: z.string().max(160),
     description: text,
@@ -57,6 +59,8 @@ export type RecipeConfig = z.infer<typeof recipeSchema>;
 export function emptyRecipe(): RecipeConfig {
   return {
     version: 1,
+    backend: 'tanstack',
+    rustArchitecture: 'monolith',
     product: { name: '', description: '', audience: '', requirements: '', exclusions: '', screens: '' },
     selected: [],
     deployment: { target: 'local', vpsProvider: 'hetzner', cloudflareDns: false, domain: '' },

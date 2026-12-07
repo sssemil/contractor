@@ -41,32 +41,81 @@ const templates: Record<ModuleId, Template> = {
   },
   database: {
     section: 'Stack and structure', title: 'Persistence',
-    render: ({ config }) => config.deployment.target === 'workers'
-      ? 'Use Cloudflare D1 with Drizzle and its D1 adapter. Keep the schema and migrations in the repository. Use local Wrangler D1 for development and separate bindings and databases for staging and production. Document local and remote migration commands; apply migrations only to the intended environment.'
-      : 'Use Postgres with Drizzle. Keep the schema and generated migrations in the repository. Read the connection string from DATABASE_URL, supplied through an ignored local environment file or deployment secrets. Document database creation and migration commands. Keep development and production data separate.',
+    render: ({ config }) => {
+      if (config.backend === 'rust') {
+        const micro = config.rustArchitecture === 'microservices';
+        if (config.deployment.target === 'workers') {
+          return micro
+            ? 'Use database-per-service Cloudflare D1 via `worker::d1`: each `crates/svc-*` owns its own D1 database and ordered Wrangler SQL migrations (`crates/svc-*/migrations`) with `UNIQUE`/`CHECK` constraints mirroring contract invariants (use `length(CAST(... AS BLOB))` for byte-length checks). Never cross-query another service’s D1 database. Use local Wrangler D1 for development and separate bindings/databases for staging and production; document local and remote migration commands.'
+            : 'Use Cloudflare D1 via `worker::d1` with ordered Wrangler SQL migrations in `crates/api/migrations` and `UNIQUE`/`CHECK` constraints mirroring core invariants (use `length(CAST(... AS BLOB))` for byte-length checks). Use local Wrangler D1 for development and separate bindings and databases for staging and production; document local and remote migration commands and apply migrations only to the intended environment.';
+        }
+        return micro
+          ? 'Use Postgres with SQLx using database-per-service (or schema-per-service with isolated credentials): each `crates/svc-*` owns its own ordered, idempotent SQL migrations (`crates/svc-*/migrations`) and `UNIQUE`/`CHECK` constraints mirroring contract invariants, with zero cross-service table queries. Read per-service `DATABASE_URL` from ignored local env files or mounted secrets, and keep builds working offline (`SQLX_OFFLINE=true`, committing `.sqlx/` via `cargo sqlx prepare` when using compile-time macros). Document DB setup, `sqlx migrate run`, and metadata refresh; keep dev and prod data separate.'
+          : 'Use Postgres with SQLx. Keep ordered, idempotent SQL migrations in `crates/api/migrations` with `UNIQUE`/`CHECK` constraints mirroring core invariants. Read `DATABASE_URL` from an ignored local env file or deployment secrets, and keep builds working offline (`SQLX_OFFLINE=true`, committing `.sqlx/` via `cargo sqlx prepare` when using compile-time macros). Document DB setup, `sqlx migrate run`, and metadata refresh; keep dev and prod data separate.';
+      }
+      return config.deployment.target === 'workers'
+        ? 'Use Cloudflare D1 with Drizzle and its D1 adapter. Keep the schema and migrations in the repository. Use local Wrangler D1 for development and separate bindings and databases for staging and production. Document local and remote migration commands; apply migrations only to the intended environment.'
+        : 'Use Postgres with Drizzle. Keep the schema and generated migrations in the repository. Read the connection string from DATABASE_URL, supplied through an ignored local environment file or deployment secrets. Document database creation and migration commands. Keep development and production data separate.';
+    },
   },
   redis: {
     section: 'Stack and structure', title: 'Cache',
-    render: () => 'Use Redis only for explicitly needed cache or coordination behavior. Configure REDIS_URL through environment variables. Define expiration and cache-miss behavior; do not treat cached values as durable product data. Document how to start or connect to the development instance.',
+    render: ({ config }) => config.backend === 'rust'
+      ? 'Use Redis via `redis::aio::ConnectionManager` (`REDIS_URL`). Use `GETDEL` for atomic single-use tokens and atomic Lua scripts for versioned cache, compare-and-delete code verification, and rate-limit rules. Set explicit TTLs and cache-miss behavior; never treat cached values as durable data. Document local startup/connection.'
+      : 'Use Redis only for explicitly needed cache or coordination behavior. Configure REDIS_URL through environment variables. Define expiration and cache-miss behavior; do not treat cached values as durable product data. Document how to start or connect to the development instance.',
+  },
+  kani: {
+    section: 'Stack and structure', title: 'Kani verified core',
+    render: ({ config }) => config.backend === 'rust' && config.rustArchitecture === 'microservices'
+      ? 'Keep `crates/contracts` (package `contracts`) zero-dependency by default (`default = []`, with an optional `serde` feature enabled only by `gateway`/`svc-*`), `#![forbid(unsafe_code)]`, and pure production code—implementing shared versioned wire types, event envelopes, domain/authz invariants, idempotency rules, and unforgeable private-field capability tokens over primitives and slices. Place all `#[kani::proof]` harnesses in `crates/proofs` (package `proofs`, depending only on `contracts` with default features, `check-cfg = [\'cfg(kani)\']`) verifying `contracts` through its public API. Gate every state mutation in `crates/svc-*` by requiring a `contracts` capability token. Run `cargo kani -p proofs` in verification and fail CI/verification if `unsafe` or `kani::assume` appears anywhere outside `crates/proofs`.'
+      : 'Keep `crates/core` (package `app-core`, avoiding the name `core` so it never shadows Rust’s sysroot `::core`) zero-dependency, `#![forbid(unsafe_code)]`, and pure production code—implementing domain, authorization, validation, and state-transition functions over primitives and slices with unforgeable private-field capability/decision tokens. Place all `#[kani::proof]` harnesses in a sibling crate `crates/proofs` (package `proofs`, depending only on `app-core`, with `check-cfg = [\'cfg(kani)\']`) verifying `app-core` through its public API. Gate every state mutation in `crates/app` and `crates/api` by requiring an `app-core` capability token. Run `cargo kani -p proofs` in verification and fail CI/verification if `unsafe` or `kani::assume` appears anywhere outside `crates/proofs`.',
   },
   docker: {
     section: 'Infrastructure', title: 'Containers',
     render: ({ resolved, config }) => paragraphs(
-      config.deployment.target === 'vps'
-        ? 'Provide a multi-stage application Dockerfile and Docker Compose deployment. Run the production Node.js build with a non-root user, a health check, and persistent storage only where needed.'
-        : resolved.active.has('database') || resolved.active.has('redis')
-          ? 'Provide Docker Compose for local development services. Keep the application runnable directly with pnpm dev.'
-          : 'Provide a Dockerfile and Compose service for the application so it can run locally in a container. Also keep it runnable directly with pnpm dev.',
-      'Include only the selected services' + (resolved.active.has('database') || resolved.active.has('redis')
-        ? ': ' + [resolved.active.has('database') ? 'Postgres' : '', resolved.active.has('redis') ? 'Redis' : ''].filter(Boolean).join(' and ')
-        : '') + '. Document service start, stop, logs, and data-volume behavior. Do not include credentials in images or committed Compose files.',
+      config.backend === 'rust'
+        ? (config.rustArchitecture === 'microservices'
+          ? (config.deployment.target === 'vps'
+            ? 'Provide multi-stage Rust builder Dockerfiles (`SQLX_OFFLINE=true`) copying each release service binary (`gateway`, `svc-*`) and its migrations into minimal non-root runtime images with health checks, alongside the `ui/` build and Docker Compose running `gateway`, `svc-*`, NATS JetStream, and mounted secrets outside images.'
+            : 'Provide Docker Compose for local services (including NATS JetStream and selected databases/caches) plus container builds for `gateway` and `svc-*`, while keeping services runnable directly with `cargo run -p <service>` and `ui/` with `pnpm --dir ui dev`.')
+          : (config.deployment.target === 'vps'
+            ? 'Provide a multi-stage Rust builder Dockerfile (`SQLX_OFFLINE=true`) copying the release `crates/api` binary and `crates/api/migrations` into a minimal non-root runtime image with a health check, alongside the `ui/` build and Docker Compose with secrets mounted outside the image.'
+            : resolved.active.has('database') || resolved.active.has('redis')
+              ? 'Provide Docker Compose for local development services. Keep `crates/api` runnable directly with `cargo run -p api` and `ui/` with `pnpm --dir ui dev`.'
+              : 'Provide a multi-stage Rust Dockerfile (`SQLX_OFFLINE=true`) and Compose service for local container runs, while keeping `crates/api` runnable with `cargo run -p api` and `ui/` with `pnpm --dir ui dev`.'))
+        : (config.deployment.target === 'vps'
+          ? 'Provide a multi-stage application Dockerfile and Docker Compose deployment. Run the production Node.js build with a non-root user, a health check, and persistent storage only where needed.'
+          : resolved.active.has('database') || resolved.active.has('redis')
+            ? 'Provide Docker Compose for local development services. Keep the application runnable directly with pnpm dev.'
+            : 'Provide a Dockerfile and Compose service for the application so it can run locally in a container. Also keep it runnable directly with pnpm dev.'),
+      (config.backend === 'rust' ? 'Include only the selected backing services' : 'Include only the selected services') +
+        (resolved.active.has('database') || resolved.active.has('redis')
+          ? ': ' + [resolved.active.has('database') ? 'Postgres' : '', resolved.active.has('redis') ? 'Redis' : ''].filter(Boolean).join(' and ')
+          : '') + '. Document service start, stop, logs, and data-volume behavior. Do not include credentials in images or committed Compose files.',
     ),
   },
   auth: {
     section: 'Authentication', title: 'Authentication foundation',
-    render: ({ config }) => 'Use Better Auth with its Drizzle adapter and ' +
-      (config.deployment.target === 'workers' ? 'D1' : 'Postgres') +
-      '. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Keep signin and signup intent clear and preserve the intended post-login destination.',
+    render: ({ config, resolved }) => {
+      if (config.backend === 'rust') {
+        const micro = config.rustArchitecture === 'microservices';
+        if (config.deployment.target === 'workers') {
+          return micro
+            ? 'Implement modular Rust-native auth in dedicated `crates/svc-auth` (mounted externally via `crates/gateway` under `/api/auth/*` over Service Bindings) behind `AuthStore` and `TokenStore` traits (D1 owns `users`/`sessions`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory `MemoryStore` for fast native `cargo test` runs), using Web Crypto and `workers-rs`. Enforce authentication at `crates/gateway` with a typed `AuthSession` guard and propagate verified `contracts` capability claims to downstream `svc-*` Workers. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.'
+            : 'Implement modular Rust-native auth in `crates/app` (mounted by `crates/api` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (D1 owns `users`/`sessions`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory `MemoryStore` in `crates/app` for fast native `cargo test -p app-core -p app` runs), using Web Crypto and `workers-rs`. Enforce authentication on protected routes with a typed `AuthSession` guard and gate mutations through `app-core` capability tokens. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.';
+        }
+        return micro
+          ? 'Implement modular Rust-native auth in dedicated `crates/svc-auth` (exposed externally via `crates/gateway` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (backed by `svc-auth`’s own Postgres `users`/`sessions`/`verifications` tables' +
+            (resolved.active.has('redis') ? ', Redis for ephemeral tokens and rate limits' : '') +
+            ', and an in-memory `MemoryStore` for fast `cargo test` runs). Enforce authentication at `crates/gateway` with a typed `AuthSession` extractor and propagate verified `contracts` capability claims to downstream `svc-*` services. Configure signing secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.'
+          : 'Implement modular Rust-native auth in `crates/app` (mounted by `crates/api` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (backed by Postgres app-owned `users`/`sessions`/`verifications` tables' +
+            (resolved.active.has('redis') ? ', Redis for ephemeral tokens and rate limits' : '') +
+            ', and an in-memory `MemoryStore` in `crates/app` for fast `cargo test -p app-core -p app` runs). Enforce authentication on protected routes with a typed `AuthSession` extractor and gate mutations through `app-core` capability tokens. Configure signing secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.';
+      }
+      return 'Use Better Auth with its Drizzle adapter and ' +
+        (config.deployment.target === 'workers' ? 'D1' : 'Postgres') +
+        '. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Keep signin and signup intent clear and preserve the intended post-login destination.';
+    },
   },
   email: {
     section: 'Infrastructure', title: 'Email delivery',
@@ -78,16 +127,34 @@ const templates: Record<ModuleId, Template> = {
   },
   password: {
     section: 'Authentication', title: 'Email and password',
-    render: () => 'Provide distinct signup and signin flows, email verification and resend, forgot-password, and reset-password screens. Use Better Auth for hashing, tokens, and session handling. Cover invalid credentials, duplicate signup, unverified email, expired links, and retry states without revealing whether an arbitrary address has an account. After signup, explain the verification step; after password reset, return users to signin.',
+    render: ({ config }) => config.backend === 'rust'
+      ? 'Provide distinct signup and signin flows, email verification and resend, forgot-password, and reset-password screens. ' +
+        (config.deployment.target === 'workers'
+          ? 'Hash passwords with Web Crypto PBKDF2 and manage tokens and sessions through Rust-native auth traits backed by D1 and KV/Durable Objects.'
+          : 'Hash passwords with Argon2id and manage tokens and sessions through Rust-native auth traits.') +
+        ' Cover invalid credentials, duplicate signup, unverified email, expired links, and retry states without revealing whether an arbitrary address has an account. After signup, explain the verification step; after password reset, return users to signin.'
+      : 'Provide distinct signup and signin flows, email verification and resend, forgot-password, and reset-password screens. Use Better Auth for hashing, tokens, and session handling. Cover invalid credentials, duplicate signup, unverified email, expired links, and retry states without revealing whether an arbitrary address has an account. After signup, explain the verification step; after password reset, return users to signin.',
   },
   emailCode: {
     section: 'Authentication', title: 'Email code',
-    render: () => 'Use the Better Auth email OTP flow with short-lived, single-use codes. Distinguish signing in from creating an account; do not silently create an account from the signin-only journey. Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.',
+    render: ({ config, resolved }) => {
+      if (config.backend === 'rust') {
+        return 'Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (' +
+          (config.deployment.target === 'workers'
+            ? 'Durable Objects for atomic consumption and rate limits'
+            : resolved.active.has('redis') ? 'Redis `GETDEL` or atomic Lua compare-and-delete' : 'transactional Postgres') +
+          '). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.';
+      }
+      return 'Use the Better Auth email OTP flow with short-lived, single-use codes. Distinguish signing in from creating an account; do not silently create an account from the signin-only journey. Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.';
+    },
   },
   google: {
     section: 'Authentication', title: 'Google login',
-    render: ({ resolved }) => paragraphs(
-      'Add Google signin and signup through Better Auth. Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.',
+    render: ({ config, resolved }) => paragraphs(
+      (config.backend === 'rust'
+        ? 'Add Rust-native Google OAuth 2.0 signin and signup behind clean trait boundaries (with PKCE and state validation).'
+        : 'Add Google signin and signup through Better Auth.') +
+        ' Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.',
       'Handle canceled consent and provider errors, and apply explicit account-linking rules to avoid merging unrelated identities.',
       resolved.active.has('chromium')
         ? 'Use the selected persistent Chromium session for Google Console and consent setup. The user completes password and MFA prompts directly in that browser.'
@@ -134,6 +201,9 @@ const templates: Record<ModuleId, Template> = {
     section: 'Acceptance requirements', title: 'Verification',
     render: ({ resolved }) => paragraphs(
       'Run the project’s type checks, linting, relevant automated tests, and production build. Exercise the requested MVP journeys with safe data, including desktop/mobile layouts and loading, empty, error, and success states. Fix scoped defects and rerun affected checks. Report exactly which checks passed and any incomplete checks.',
+      resolved.active.has('kani')
+        ? 'Include `cargo kani -p proofs` and the `unsafe`/`kani::assume` scope check outside `crates/proofs` in the verification run.'
+        : '',
       resolved.active.has('auth')
         ? 'Verify every selected authentication method end to end, including signout, protected-route access, invalid or expired credentials, and the return destination. Distinguish mocked provider checks from live provider verification.'
         : '',
@@ -176,9 +246,22 @@ export function buildContract(config: RecipeConfig) {
     field('MVP requirements', config.product.requirements),
     field('Out of scope', config.product.exclusions),
   ), ['product']);
+  const target = config.deployment.target;
+  const micro = config.backend === 'rust' && config.rustArchitecture === 'microservices';
   add('baseline', 'Stack and structure',
-    'Use TypeScript, React, TanStack Start with Vite, and pnpm. Build the interface with Tailwind CSS and shadcn/ui. Use mutually compatible stable versions and commit the lockfile. Keep modules cohesive and expose documented development and production build commands.' +
-    (resolved.active.has('monorepo') ? '' : ' Start with one application package; organize source by feature.'), resolved.active.has('monorepo') ? ['baseline', 'monorepo'] : ['baseline']);
+    config.backend === 'rust'
+      ? (micro
+        ? (target === 'workers'
+          ? 'Use a flat Cargo workspace (`members = ["crates/*"]`) structured as Cloudflare Workers microservices: `crates/contracts` (shared zero-dep wire DTOs, event envelopes, capability tokens), `crates/proofs` (Kani harnesses), `crates/gateway` (public edge/BFF serving `ui/` via Cloudflare Workers Static Assets, validating auth/rate limits, propagating W3C `traceparent`), and bounded-context service Workers (`crates/svc-auth` when auth is selected, plus `crates/svc-<domain>`), each built with `workers-rs` (`worker` crate, `worker-build`, its own `wrangler.toml`, `wasm32-unknown-unknown`) with runtime-agnostic service logic + `MemoryStore` tests. Communicate synchronously via Cloudflare Service Bindings and asynchronously via Cloudflare Queues with idempotent consumers; use Cloudflare KV (TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits. Use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Build `ui/` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm. Commit `Cargo.lock` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root `AGENTS.md` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep `contracts`, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (`contracts` -> `proofs` -> `svc-*` -> `gateway` -> `ui`), and copy-paste verification commands.'
+          : 'Use a flat Cargo workspace (`members = ["crates/*"]`) structured as Rust microservices: `crates/contracts` (shared zero-dep wire DTOs, event envelopes, capability tokens), `crates/proofs` (Kani harnesses), `crates/gateway` (public Axum edge/BFF serving `ui/`, validating auth/rate limits, propagating W3C `traceparent`), and bounded-context services (`crates/svc-auth` when auth is selected, plus `crates/svc-<domain>`), each built with Axum + Tokio + SQLx (`domain/application/adapters/infra` + `MemoryStore` tests). Communicate synchronously over typed internal HTTP/gRPC and asynchronously via NATS JetStream with a transactional outbox and idempotent consumers. Build `ui/` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm. Commit `Cargo.lock` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root `AGENTS.md` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep `contracts`, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (`contracts` -> `proofs` -> `svc-*` -> `gateway` -> `ui`), and copy-paste verification commands.')
+        : (target === 'workers'
+          ? 'Use a flat Cargo workspace (`members = ["crates/*"]`) with `crates/core`, `crates/proofs`, `crates/app` (runtime-agnostic application services, `AuthStore`/`TokenStore`/`AtomicGuard` traits, and `MemoryStore` for instant native `cargo test -p app-core -p app`), and `crates/api` (thin `workers-rs` adapter: `worker` crate, `worker-build`, Wrangler on `wasm32-unknown-unknown`), serving `ui/` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm) via Cloudflare Workers Static Assets. Use Cloudflare KV (with TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits; use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Commit `Cargo.lock` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root `AGENTS.md` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep `app-core`, capability-token gating, proof-scope rules, DB `CHECK` parity), feature change order (`core` -> `proofs` -> `app` -> `api` -> `ui`), and copy-paste verification commands.'
+          : 'Use a flat Cargo workspace (`members = ["crates/*"]`) with `crates/core`, `crates/proofs`, `crates/app` (runtime-agnostic application services, `AuthStore`/`TokenStore`/`AtomicGuard` traits, and `MemoryStore` for fast `cargo test -p app-core -p app`), and `crates/api` (thin Axum + Tokio + SQLx adapter in `crates/api/src/{domain,application,adapters,infra}` with `lib.rs` and `main.rs`), alongside `ui/` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm). Commit `Cargo.lock` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root `AGENTS.md` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep `app-core`, capability-token gating, proof-scope rules, DB `CHECK` parity), feature change order (`core` -> `proofs` -> `app` -> `api` -> `ui`), and copy-paste verification commands.'))
+      : 'Use TypeScript, React, TanStack Start with Vite, and pnpm. Build the interface with Tailwind CSS and shadcn/ui. Use mutually compatible stable versions and commit the lockfile. Keep modules cohesive and expose documented development and production build commands.' +
+        (resolved.active.has('monorepo') ? '' : ' Start with one application package; organize source by feature.'),
+    config.backend === 'rust'
+      ? (resolved.active.has('monorepo') ? ['baseline', 'deployment', 'monorepo'] : ['baseline', 'deployment'])
+      : (resolved.active.has('monorepo') ? ['baseline', 'monorepo'] : ['baseline']));
   for (const module of modules) {
     if (!resolved.active.has(module.id)) continue;
     const template = templates[module.id];
@@ -193,18 +276,29 @@ export function buildContract(config: RecipeConfig) {
       attribution.push(module.id === 'google' ? 'chromium' : 'tailnet');
     }
     if (['wrapup', 'worktrees', 'demo'].includes(module.id) && config.workflow.tracker !== 'none') attribution.push('tracking');
+    if (module.id === 'verification' && resolved.active.has('kani')) attribution.push('kani');
     if (module.id === 'verification' && resolved.active.has('auth')) attribution.push('auth');
     if (module.id === 'wrapup' && resolved.active.has('git')) attribution.push('git');
     add(module.id, template.section, '### ' + template.title + '\n\n' + template.render({ config, resolved }), attribution);
   }
-  const target = config.deployment.target;
   add('deployment', 'Infrastructure', '### Deployment target\n\n' + (
-    target === 'workers'
-      ? 'Target Cloudflare Workers. Use the Cloudflare Vite plugin and Wrangler, with a compatible date and the required Node.js compatibility flag. Use Wrangler local development and environment-specific bindings. Keep staging and production separate. Store secrets using Wrangler secrets and ignored local .dev.vars files. Document build, preview, binding setup, and deployment commands. Do not combine the Workers adapter with a Node.js deployment adapter.'
-      : target === 'vps'
-        ? 'Target a ' + (config.deployment.vpsProvider === 'hetzner' ? 'Hetzner' : 'generic') +
-          ' VPS using Docker Compose. Build TanStack Start for Node.js using its supported Nitro adapter. Configure a reverse proxy with HTTPS, application health checks, persistent service volumes where needed, and environment secrets outside the image. Document server prerequisites, deployment, restart, logs, backups for selected storage, and rollback to the previous image. Use [server-address] until supplied.'
-        : 'Deliver a locally runnable Node.js application. Document pnpm install, pnpm dev, the production build, and the supported Node.js start command using TanStack Start’s Nitro deployment adapter. Document setup for selected services. No production hosting target is selected.'
+    config.backend === 'rust'
+      ? (target === 'workers'
+        ? (micro
+          ? 'Target Cloudflare Workers as a multi-Worker fleet (`gateway` + `svc-*` each with its own `wrangler.toml`), using multi-Worker Wrangler local dev and separate staging/production environments, Service Bindings, Queues, D1, KV, and Durable Objects. Store secrets via Wrangler secrets and ignored `.dev.vars` files. Document build, preview, binding setup, and independent deploy commands.'
+          : 'Target Cloudflare Workers with Wrangler local dev and separate staging/production environments and bindings (D1, KV, Durable Objects). Store secrets via Wrangler secrets and ignored `.dev.vars` files. Document build, preview, binding setup, and deploy commands.')
+        : target === 'vps'
+          ? 'Target a ' + (config.deployment.vpsProvider === 'hetzner' ? 'Hetzner' : 'generic') +
+            ' VPS with Docker Compose, a reverse proxy with HTTPS, health checks, persistent volumes where needed, and secrets outside the image. Document server prerequisites, deploy, restart, logs, storage backups, and rollback to the previous image. Use [server-address] until supplied.'
+          : (micro
+            ? 'Deliver locally runnable Rust microservices (`crates/gateway` and `crates/svc-*`) and React (`ui/`). Document per-service `cargo run -p <service>`, `pnpm --dir ui install`, `pnpm --dir ui dev`, `cargo build --release`, and the frontend production build. Document setup for selected services. No production hosting target is selected.'
+            : 'Deliver a locally runnable Rust (`crates/api`) and React (`ui/`) application. Document `cargo run -p api`, `pnpm --dir ui install`, `pnpm --dir ui dev`, `cargo build --release`, and the frontend production build. Document setup for selected services. No production hosting target is selected.'))
+      : (target === 'workers'
+        ? 'Target Cloudflare Workers. Use the Cloudflare Vite plugin and Wrangler, with a compatible date and the required Node.js compatibility flag. Use Wrangler local development and environment-specific bindings. Keep staging and production separate. Store secrets using Wrangler secrets and ignored local .dev.vars files. Document build, preview, binding setup, and deployment commands. Do not combine the Workers adapter with a Node.js deployment adapter.'
+        : target === 'vps'
+          ? 'Target a ' + (config.deployment.vpsProvider === 'hetzner' ? 'Hetzner' : 'generic') +
+            ' VPS using Docker Compose. Build TanStack Start for Node.js using its supported Nitro adapter. Configure a reverse proxy with HTTPS, application health checks, persistent service volumes where needed, and environment secrets outside the image. Document server prerequisites, deployment, restart, logs, backups for selected storage, and rollback to the previous image. Use [server-address] until supplied.'
+          : 'Deliver a locally runnable Node.js application. Document pnpm install, pnpm dev, the production build, and the supported Node.js start command using TanStack Start’s Nitro deployment adapter. Document setup for selected services. No production hosting target is selected.')
   ), ['deployment']);
   if (resolved.dns) add('dns', 'Infrastructure',
     '### Domain and DNS\n\nUse Cloudflare DNS for ' + valueOr(config.deployment.domain, '<project-domain>') +

@@ -74,14 +74,47 @@ export function Configurator({ config, onChange, group, resolved, active, onHigh
       <TextField label="Core screens" value={config.product.screens} onChange={(value) => updateProduct('screens', value)} placeholder="Notes list, note editor, settings" multiline hint="These also appear in the UI / UX section of your prompt." />
     </>)}
     {group === 'stack' && <>
-      {wrap('baseline', <div className="baseline-card">
-        <div className="card-heading"><Layers3 size={17} /><strong>The application stack</strong><span className="included"><Check size={12} />Included</span></div>
-        <p>TanStack Start + React</p><div className="tech-tags">{['TypeScript', 'Vite', 'pnpm', 'Tailwind', 'shadcn/ui'].map((tag) => <span key={tag}>{tag}</span>)}</div>
-      </div>)}
+      {wrap('baseline', <>
+        <SelectField label="Backend" value={config.backend} onChange={(backend) => onChange({ ...config, backend })}>
+          <option value="tanstack">TanStack Start (TypeScript)</option>
+          <option value="rust">Rust (Axum / workers-rs)</option>
+        </SelectField>
+        {config.backend === 'rust' && (
+          <SelectField label="Rust architecture" value={config.rustArchitecture} onChange={(rustArchitecture) => onChange({ ...config, rustArchitecture })}>
+            <option value="monolith">Modular monolith (core / proofs / app / api)</option>
+            <option value="microservices">Microservices (contracts / proofs / gateway / svc-*)</option>
+          </SelectField>
+        )}
+        <div className="baseline-card">
+          <div className="card-heading"><Layers3 size={17} /><strong>The application stack</strong><span className="included"><Check size={12} />Included</span></div>
+          {config.backend === 'rust'
+            ? <>
+              <p>{config.rustArchitecture === 'microservices'
+                ? (config.deployment.target === 'workers' ? 'Rust Microservices (workers-rs) + React' : 'Rust Microservices (Axum) + React')
+                : (config.deployment.target === 'workers' ? 'Rust (workers-rs) + React' : 'Rust (Axum) + React')}</p>
+              <div className="tech-tags">{(config.rustArchitecture === 'microservices'
+                ? (config.deployment.target === 'workers'
+                  ? ['Rust', 'workers-rs', 'Service Bindings', 'Queues', 'React', 'Vite', 'Tailwind', 'shadcn/ui']
+                  : ['Rust', 'Axum', 'NATS', 'Gateway', 'React', 'Vite', 'Tailwind', 'shadcn/ui'])
+                : (config.deployment.target === 'workers'
+                  ? ['Rust', 'workers-rs', 'Wrangler', 'React', 'Vite', 'Tailwind', 'shadcn/ui']
+                  : ['Rust', 'Axum', 'Tokio', 'React', 'Vite', 'Tailwind', 'shadcn/ui'])
+              ).map((tag) => <span key={tag}>{tag}</span>)}</div>
+            </>
+            : <>
+              <p>TanStack Start + React</p>
+              <div className="tech-tags">{['TypeScript', 'Vite', 'pnpm', 'Tailwind', 'shadcn/ui'].map((tag) => <span key={tag}>{tag}</span>)}</div>
+            </>}
+        </div>
+      </>)}
       <h3 className="control-heading">Structure & data</h3>
-      {options(['monorepo', 'database', 'redis'])}
+      {options(['monorepo', 'database', 'redis', 'kani'])}
       <h3 className="control-heading">Login methods</h3>
-      <p className="section-note">Selecting a method includes Better Auth and its prerequisites.</p>
+      <p className="section-note">
+        {config.backend === 'rust'
+          ? 'Selecting a method includes Rust-native authentication and its prerequisites.'
+          : 'Selecting a method includes Better Auth and its prerequisites.'}
+      </p>
       {options(['password', 'emailCode', 'google', 'auth'])}
       <h3 className="control-heading">Email delivery</h3>
       {options(['email'])}

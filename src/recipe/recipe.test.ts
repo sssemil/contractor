@@ -3,7 +3,7 @@ import { buildContract, sections } from './contract';
 import { defaultRecipe, emptyRecipe, exportReady, filename, MAX_RECIPE_BYTES, moduleIds, parseRecipe } from './config';
 import { moduleById, modules, sources } from './catalog';
 import { resolveRecipe } from './resolve';
-import { minimalFixture, vpsFixture, workersFixture } from './fixtures';
+import { kaniCfFixture, kaniCfServicesFixture, kaniVpsFixture, kaniVpsServicesFixture, minimalFixture, vpsFixture, workersFixture } from './fixtures';
 
 describe('recipe resolution', () => {
   it('supports a fully empty recipe independently of the recommended defaults', () => {
@@ -138,7 +138,7 @@ describe('contract generation', () => {
     expect(output()).toBeUndefined();
   });
 
-  it.each([minimalFixture, vpsFixture, workersFixture])('generates a complete, stable, standalone contract for %s', (fixture) => {
+  it.each([minimalFixture, vpsFixture, workersFixture, kaniVpsFixture, kaniCfFixture, kaniVpsServicesFixture, kaniCfServicesFixture])('generates a complete, stable, standalone contract for %s', (fixture) => {
     const config = fixture();
     const contract = buildContract(config);
     expect(contract.markdown).toMatch(/^# Field Notes/);
@@ -185,9 +185,98 @@ describe('contract generation', () => {
     expect(containers?.sources).toEqual(['docker', 'deployment', 'database', 'redis']);
     expect(containers?.markdown).toContain('Postgres and Redis');
   });
+
+  it('generates Rust clean-architecture and Kani rules for kani-vps without TS auth/ORM references', () => {
+    const config = kaniVpsFixture();
+    const output = buildContract(config).markdown;
+    expect(output).toContain('crates/core');
+    expect(output).toContain('crates/proofs');
+    expect(output).toContain('crates/app');
+    expect(output).toContain('#![forbid(unsafe_code)]');
+    expect(output).toContain('crates/api/src/{domain,application,adapters,infra}');
+    expect(output).toContain('SQLX_OFFLINE=true');
+    expect(output).toContain('redis::aio::ConnectionManager');
+    expect(output).toContain('GETDEL');
+    expect(output).toContain('AuthStore');
+    expect(output).toContain('MemoryStore');
+    expect(output).toContain('AuthSession');
+    expect(output).toContain('cargo kani -p proofs');
+    expect(output).toContain('kani::assume');
+    expect(output).toContain('AGENTS.md');
+    expect(output).not.toMatch(/Better Auth|Drizzle|dokustatus/);
+  });
+
+  it('generates Workers-native Rust and Kani rules for kani-cf without forbidden server tech', () => {
+    const config = kaniCfFixture();
+    expect(resolveRecipe(config).excluded).toEqual([]);
+    expect(resolveRecipe(config).active.has('kani')).toBe(true);
+    const output = buildContract(config).markdown;
+    expect(output).toContain('crates/core');
+    expect(output).toContain('crates/proofs');
+    expect(output).toContain('crates/app');
+    expect(output).toContain('workers-rs');
+    expect(output).toContain('worker-build');
+    expect(output).toContain('wasm32-unknown-unknown');
+    expect(output).toContain('Cloudflare Workers Static Assets');
+    expect(output).toContain('worker::d1');
+    expect(output).toContain('Cloudflare KV');
+    expect(output).toContain('Durable Objects');
+    expect(output).toContain('AuthStore');
+    expect(output).toContain('MemoryStore');
+    expect(output).toContain('AuthSession');
+    expect(output).toContain('cargo kani -p proofs');
+    expect(output).toContain('kani::assume');
+    expect(output).toContain('AGENTS.md');
+    expect(output).not.toMatch(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
+  });
+
+  it('generates microservices contracts for kani-vps-services and kani-cf-services', () => {
+    const vpsOut = buildContract(kaniVpsServicesFixture()).markdown;
+    expect(vpsOut).toContain('crates/contracts');
+    expect(vpsOut).toContain('crates/proofs');
+    expect(vpsOut).toContain('crates/gateway');
+    expect(vpsOut).toContain('crates/svc-auth');
+    expect(vpsOut).toContain('NATS JetStream');
+    expect(vpsOut).toContain('traceparent');
+    expect(vpsOut).toContain('cargo kani -p proofs');
+    expect(vpsOut).toContain('AGENTS.md');
+    expect(vpsOut).not.toMatch(/Better Auth|Drizzle|dokustatus/);
+
+    const cfOut = buildContract(kaniCfServicesFixture()).markdown;
+    expect(cfOut).toContain('crates/contracts');
+    expect(cfOut).toContain('crates/proofs');
+    expect(cfOut).toContain('crates/gateway');
+    expect(cfOut).toContain('crates/svc-auth');
+    expect(cfOut).toContain('Cloudflare Service Bindings');
+    expect(cfOut).toContain('Cloudflare Queues');
+    expect(cfOut).toContain('traceparent');
+    expect(cfOut).toContain('cargo kani -p proofs');
+    expect(cfOut).toContain('AGENTS.md');
+    expect(cfOut).not.toMatch(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
+  });
+
+  it('keeps Rust password and Google login flows free of Better Auth and Drizzle', () => {
+    for (const target of ['vps', 'workers'] as const) {
+      const config = target === 'vps' ? kaniVpsFixture() : kaniCfFixture();
+      config.selected = ['database', 'password', 'emailCode', 'google', 'kani', 'verification'];
+      const output = buildContract(config).markdown;
+      expect(output).not.toMatch(/Better Auth|Drizzle/);
+      if (target === 'workers') {
+        expect(output).not.toMatch(/Postgres|Redis|Docker|Tokio/);
+      }
+    }
+  });
 });
 
 describe('recipe files', () => {
+  it('rejects recipes missing required backend or rustArchitecture fields', () => {
+    const missingBackend = { ...emptyRecipe() } as Record<string, unknown>;
+    delete missingBackend.backend;
+    expect(() => parseRecipe(JSON.stringify(missingBackend))).toThrow();
+    const missingArch = { ...emptyRecipe() } as Record<string, unknown>;
+    delete missingArch.rustArchitecture;
+    expect(() => parseRecipe(JSON.stringify(missingArch))).toThrow();
+  });
   it('round-trips explicit settings, including inactive target preferences', () => {
     const config = vpsFixture();
     config.deployment.target = 'workers';

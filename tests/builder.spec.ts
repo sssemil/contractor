@@ -231,3 +231,44 @@ test('presets and continuous scrolling work on a narrow screen', async ({ page }
   await expect(page.getByRole('checkbox', { name: 'Tailnet review access', exact: true })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('selects Kani VPS and Kani Cloudflare presets with Rust backend and clean contracts', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await page.goto('./');
+  await page.getByLabel('Project name', { exact: false }).fill('Proof Ledger');
+  await page.getByLabel('What are you building?').fill('A Kani-verified ledger service.');
+
+  await page.getByRole('button', { name: 'Kani VPS', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Kani VPS', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await openGroup(page, 'Stack');
+  await expect(page.getByLabel('Backend', { exact: true })).toHaveValue('rust');
+  await expect(page.locator('.baseline-card')).toContainText('Rust (Axum) + React');
+  await expect(page.getByRole('checkbox', { name: 'Kani verified core', exact: true })).toBeChecked();
+  await page.getByRole('button', { name: 'Markdown', exact: true }).click();
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/SQLX_OFFLINE=true/);
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/cargo kani -p proofs/);
+  await expect(page.getByLabel('Generated Markdown')).not.toHaveValue(/Better Auth|Drizzle/);
+
+  await page.getByRole('button', { name: 'Kani Cloudflare', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Kani Cloudflare', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Backend', { exact: true })).toHaveValue('rust');
+  await expect(page.locator('.baseline-card')).toContainText('Rust (workers-rs) + React');
+  await expect(page.getByRole('checkbox', { name: 'Kani verified core', exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Kani verified core', exact: true })).toBeEnabled();
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/workers-rs/);
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/worker::d1/);
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/cargo kani -p proofs/);
+  await expect(page.getByLabel('Generated Markdown')).not.toHaveValue(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
+
+  await page.getByRole('button', { name: 'Kani CF Services', exact: true }).click();
+  await expect(page.getByLabel('Rust architecture', { exact: true })).toHaveValue('microservices');
+  await expect(page.locator('.baseline-card')).toContainText('Rust Microservices (workers-rs) + React');
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/Cloudflare Service Bindings/);
+  await expect(page.getByLabel('Generated Markdown')).not.toHaveValue(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
+
+  await page.getByRole('button', { name: 'Kani VPS Services', exact: true }).click();
+  await expect(page.getByLabel('Rust architecture', { exact: true })).toHaveValue('microservices');
+  await expect(page.locator('.baseline-card')).toContainText('Rust Microservices (Axum) + React');
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/NATS JetStream/);
+  await expect(page.getByLabel('Generated Markdown')).not.toHaveValue(/Better Auth|Drizzle/);
+});

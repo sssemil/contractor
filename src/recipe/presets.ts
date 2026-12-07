@@ -6,6 +6,10 @@ export const presets = [
   { id: 'workers', label: 'Cloudflare app', description: 'The same foundations, built for Workers.', detail: 'Workers · D1 · Email + Google', color: '#ae6627' },
   { id: 'vps', label: 'VPS app', description: 'Own the stack on a Hetzner server.', detail: 'Hetzner · Docker · Cloudflare DNS', color: '#6654aa' },
   { id: 'lean', label: 'Lean prototype', description: 'A light starting point to test an idea.', detail: 'Local · Git · Quality checks', color: '#4e7395' },
+  { id: 'kani-vps', label: 'Kani VPS', description: 'Kani-verified Rust API and React UI on a Hetzner server.', detail: 'Rust · Axum · Kani · Postgres', color: '#9c4328' },
+  { id: 'kani-cf', label: 'Kani Cloudflare', description: 'Kani-verified Rust core running on Cloudflare Workers.', detail: 'Rust · workers-rs · Kani · D1', color: '#b55d1c' },
+  { id: 'kani-vps-services', label: 'Kani VPS Services', description: 'Kani-verified Rust microservices with gateway, owned DBs, and NATS.', detail: 'Rust · Microservices · Kani · NATS', color: '#7c3aed' },
+  { id: 'kani-cf-services', label: 'Kani CF Services', description: 'Kani-verified Workers fleet with Service Bindings, Queues, and D1.', detail: 'Rust · CF Fleet · Kani · Queues', color: '#c2410c' },
 ] as const;
 export type PresetId = typeof presets[number]['id'];
 
@@ -28,6 +32,21 @@ export function createPreset(id: PresetId): RecipeConfig {
     config.deployment.target = 'vps';
     config.deployment.cloudflareDns = true;
   }
+  if (id === 'kani-vps' || id === 'kani-vps-services') {
+    config.backend = 'rust';
+    config.rustArchitecture = id === 'kani-vps-services' ? 'microservices' : 'monolith';
+    config.deployment.target = 'vps';
+    config.deployment.vpsProvider = 'hetzner';
+    config.deployment.cloudflareDns = true;
+    config.selected = ['database', 'redis', 'emailCode', 'kani', 'docker', 'git', 'worktrees', 'runtime', 'cleanup', 'verification'];
+  }
+  if (id === 'kani-cf' || id === 'kani-cf-services') {
+    config.backend = 'rust';
+    config.rustArchitecture = id === 'kani-cf-services' ? 'microservices' : 'monolith';
+    config.deployment.target = 'workers';
+    config.deployment.cloudflareDns = true;
+    config.selected = ['database', 'emailCode', 'kani', 'git', 'worktrees', 'runtime', 'cleanup', 'verification'];
+  }
   return config;
 }
 
@@ -46,6 +65,8 @@ export function applyPreset(current: RecipeConfig, id: PresetId): RecipeConfig {
 
 export function matchingPreset(config: RecipeConfig): PresetId | undefined {
   const signature = (recipe: RecipeConfig) => JSON.stringify([
+    recipe.backend,
+    recipe.backend === 'rust' ? recipe.rustArchitecture : 'monolith',
     [...recipe.selected].sort(),
     recipe.deployment.target, recipe.deployment.vpsProvider, recipe.deployment.cloudflareDns,
     recipe.ui.style, recipe.ui.navigation, recipe.ui.theme, recipe.ui.color,

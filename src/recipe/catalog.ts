@@ -18,6 +18,7 @@ export const modules: Module[] = [
   { id: 'monorepo', label: 'Turborepo', description: 'Separate apps and shared packages in a pnpm workspace.', color: '#9246a1', group: 'stack', requires: [] },
   { id: 'database', label: 'Database + Drizzle', description: 'Postgres locally and on VPS; D1 on Workers.', color: '#28755c', group: 'stack', requires: [] },
   { id: 'redis', label: 'Redis', description: 'An optional cache for the Node.js recipe.', color: '#aa5336', group: 'stack', requires: [], workersExcluded: true },
+  { id: 'kani', label: 'Kani verified core', description: 'Zero-dependency Rust core crate verified with Kani model-checking proofs.', color: '#b04a2e', group: 'stack', requires: ['verification'] },
   { id: 'docker', label: 'Docker', description: 'Compose services for isolated local development.', color: '#356fa4', group: 'infrastructure', requires: [], workersExcluded: true },
   { id: 'auth', label: 'Better Auth', description: 'Shared authentication and persistent sessions.', color: '#7c53a7', group: 'stack', requires: ['database'], internal: true },
   { id: 'email', label: 'Resend email', description: 'Transactional email with your sender domain.', color: '#a04f75', group: 'stack', requires: [] },

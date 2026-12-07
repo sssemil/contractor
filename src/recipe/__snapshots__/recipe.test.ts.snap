@@ -1,5 +1,641 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`contract generation > generates a complete, stable, standalone contract for function kaniCfFixture() {
+  const config = (0,__vite_ssr_import_1__.createPreset)("kani-cf");
+  config.product = minimalFixture().product;
+  config.deployment.domain = "notes.example.com";
+  config.emailFrom = "hello@example.com";
+  return config;
+} 1`] = `
+"# Field Notes — Project contract
+
+## Product brief
+
+Build the project described below from a fresh repository. Treat this contract as the project brief. Keep the implementation self-contained; do not depend on another project’s source code or private configuration.
+
+### Purpose
+
+> A small notebook for independent researchers to collect observations\\.
+
+### Intended users
+
+> Independent researchers
+
+### MVP requirements
+
+> Create and organize notes\\.
+> Search existing observations\\.
+
+### Out of scope
+
+> Team collaboration and billing
+
+## Stack and structure
+
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) with \`crates/core\`, \`crates/proofs\`, \`crates/app\` (runtime-agnostic application services, \`AuthStore\`/\`TokenStore\`/\`AtomicGuard\` traits, and \`MemoryStore\` for instant native \`cargo test -p app-core -p app\`), and \`crates/api\` (thin \`workers-rs\` adapter: \`worker\` crate, \`worker-build\`, Wrangler on \`wasm32-unknown-unknown\`), serving \`ui/\` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm) via Cloudflare Workers Static Assets. Use Cloudflare KV (with TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits; use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep \`app-core\`, capability-token gating, proof-scope rules, DB \`CHECK\` parity), feature change order (\`core\` -> \`proofs\` -> \`app\` -> \`api\` -> \`ui\`), and copy-paste verification commands.
+
+### Persistence
+
+Use Cloudflare D1 via \`worker::d1\` with ordered Wrangler SQL migrations in \`crates/api/migrations\` and \`UNIQUE\`/\`CHECK\` constraints mirroring core invariants (use \`length(CAST(... AS BLOB))\` for byte-length checks). Use local Wrangler D1 for development and separate bindings and databases for staging and production; document local and remote migration commands and apply migrations only to the intended environment.
+
+### Kani verified core
+
+Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it never shadows Rust’s sysroot \`::core\`) zero-dependency, \`#![forbid(unsafe_code)]\`, and pure production code—implementing domain, authorization, validation, and state-transition functions over primitives and slices with unforgeable private-field capability/decision tokens. Place all \`#[kani::proof]\` harnesses in a sibling crate \`crates/proofs\` (package \`proofs\`, depending only on \`app-core\`, with \`check-cfg = ['cfg(kani)']\`) verifying \`app-core\` through its public API. Gate every state mutation in \`crates/app\` and \`crates/api\` by requiring an \`app-core\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+
+## Infrastructure
+
+### Email delivery
+
+Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as hello@example\\.com. Verify the sender domain and document its DNS requirements.
+
+Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
+
+### Deployment target
+
+Target Cloudflare Workers with Wrangler local dev and separate staging/production environments and bindings (D1, KV, Durable Objects). Store secrets via Wrangler secrets and ignored \`.dev.vars\` files. Document build, preview, binding setup, and deploy commands.
+
+### Domain and DNS
+
+Use Cloudflare DNS for notes\\.example\\.com. Configure the Worker custom domain and document the matching application URL and OAuth callbacks when authentication is selected. Inspect existing DNS records and preserve unrelated records.
+
+## Authentication
+
+### Authentication foundation
+
+Implement modular Rust-native auth in \`crates/app\` (mounted by \`crates/api\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (D1 owns \`users\`/\`sessions\`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory \`MemoryStore\` in \`crates/app\` for fast native \`cargo test -p app-core -p app\` runs), using Web Crypto and \`workers-rs\`. Enforce authentication on protected routes with a typed \`AuthSession\` guard and gate mutations through \`app-core\` capability tokens. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+
+### Email code
+
+Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Durable Objects for atomic consumption and rate limits). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+
+## UI / UX
+
+### Interface direction
+
+Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+
+Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
+
+Use responsive layouts, visible keyboard focus, labeled controls, accessible contrast, and clear loading, empty, error, and success states.
+
+### Core screens
+
+> Notes list, note editor, settings
+
+## Working rules
+
+### Git repository
+
+If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.
+
+Leave the remote unset until a repository URL is supplied.
+
+### Isolated worktrees
+
+Work on a dedicated branch in a separate worktree for the local Markdown ticket. Use a project-specific directory under ~/.codex/worktrees/[project]/[branch]. Record the base revision and check ownership before reusing a worktree. Preserve unrelated work and services.
+
+### Runtime isolation
+
+Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
+
+### Code cleanup
+
+Before delivery, review every touched file and the final diff. Remove unnecessary generated comments, defensive checks, casts, abstractions, and duplication. Follow surrounding conventions and keep the implementation proportional to the problem.
+
+### Work tracking
+
+Track work in local Markdown files under tasks/, with a stable identifier, title, status, requirements, acceptance criteria, and progress notes. Read the matching task before substantive work. Update the same file at planning, implementation, blocker, verification, and review milestones. Awaiting review is not Done.
+
+### Pull requests
+
+Use GitHub CLI (gh) for pull requests, reviews, and checks; inspect installed command help. Find the existing branch PR before creating a draft. Use a body file for multiline descriptions.
+
+After further pushes, verify that the PR references the current head revision and inspect its required checks.
+
+Link the verified pull request from the local Markdown ticket.
+
+Merge and deployment require explicit authorization, including the selected wrap-up authorization if applicable.
+
+### Agent questions
+
+Use the native agent question tool when user input is needed; use chat if it is unavailable. Wait for an answer before continuing dependent work; continue independent work where possible.
+
+### Agent skills
+
+Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+
+- [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
+- [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
+- [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
+- [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
+- [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+
+If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
+
+\`\`\`sh
+npx skills add https://github.com/anthropics/skills --skill frontend-design
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-composition-patterns
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
+npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
+npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+\`\`\`
+
+## Acceptance requirements
+
+### Verification
+
+Run the project’s type checks, linting, relevant automated tests, and production build. Exercise the requested MVP journeys with safe data, including desktop/mobile layouts and loading, empty, error, and success states. Fix scoped defects and rerun affected checks. Report exactly which checks passed and any incomplete checks.
+
+Include \`cargo kani -p proofs\` and the \`unsafe\`/\`kani::assume\` scope check outside \`crates/proofs\` in the verification run.
+
+Verify every selected authentication method end to end, including signout, protected-route access, invalid or expired credentials, and the return destination. Distinguish mocked provider checks from live provider verification.
+
+Confirm the chosen deployment recipe builds and starts in its intended runtime. Document required configuration and migrations without claiming an unperformed deployment succeeded.
+"
+`;
+
+exports[`contract generation > generates a complete, stable, standalone contract for function kaniCfServicesFixture() {
+  const config = (0,__vite_ssr_import_1__.createPreset)("kani-cf-services");
+  config.product = minimalFixture().product;
+  config.deployment.domain = "notes.example.com";
+  config.emailFrom = "hello@example.com";
+  return config;
+} 1`] = `
+"# Field Notes — Project contract
+
+## Product brief
+
+Build the project described below from a fresh repository. Treat this contract as the project brief. Keep the implementation self-contained; do not depend on another project’s source code or private configuration.
+
+### Purpose
+
+> A small notebook for independent researchers to collect observations\\.
+
+### Intended users
+
+> Independent researchers
+
+### MVP requirements
+
+> Create and organize notes\\.
+> Search existing observations\\.
+
+### Out of scope
+
+> Team collaboration and billing
+
+## Stack and structure
+
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) structured as Cloudflare Workers microservices: \`crates/contracts\` (shared zero-dep wire DTOs, event envelopes, capability tokens), \`crates/proofs\` (Kani harnesses), \`crates/gateway\` (public edge/BFF serving \`ui/\` via Cloudflare Workers Static Assets, validating auth/rate limits, propagating W3C \`traceparent\`), and bounded-context service Workers (\`crates/svc-auth\` when auth is selected, plus \`crates/svc-<domain>\`), each built with \`workers-rs\` (\`worker\` crate, \`worker-build\`, its own \`wrangler.toml\`, \`wasm32-unknown-unknown\`) with runtime-agnostic service logic + \`MemoryStore\` tests. Communicate synchronously via Cloudflare Service Bindings and asynchronously via Cloudflare Queues with idempotent consumers; use Cloudflare KV (TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits. Use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Build \`ui/\` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep \`contracts\`, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (\`contracts\` -> \`proofs\` -> \`svc-*\` -> \`gateway\` -> \`ui\`), and copy-paste verification commands.
+
+### Persistence
+
+Use database-per-service Cloudflare D1 via \`worker::d1\`: each \`crates/svc-*\` owns its own D1 database and ordered Wrangler SQL migrations (\`crates/svc-*/migrations\`) with \`UNIQUE\`/\`CHECK\` constraints mirroring contract invariants (use \`length(CAST(... AS BLOB))\` for byte-length checks). Never cross-query another service’s D1 database. Use local Wrangler D1 for development and separate bindings/databases for staging and production; document local and remote migration commands.
+
+### Kani verified core
+
+Keep \`crates/contracts\` (package \`contracts\`) zero-dependency by default (\`default = []\`, with an optional \`serde\` feature enabled only by \`gateway\`/\`svc-*\`), \`#![forbid(unsafe_code)]\`, and pure production code—implementing shared versioned wire types, event envelopes, domain/authz invariants, idempotency rules, and unforgeable private-field capability tokens over primitives and slices. Place all \`#[kani::proof]\` harnesses in \`crates/proofs\` (package \`proofs\`, depending only on \`contracts\` with default features, \`check-cfg = ['cfg(kani)']\`) verifying \`contracts\` through its public API. Gate every state mutation in \`crates/svc-*\` by requiring a \`contracts\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+
+## Infrastructure
+
+### Email delivery
+
+Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as hello@example\\.com. Verify the sender domain and document its DNS requirements.
+
+Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
+
+### Deployment target
+
+Target Cloudflare Workers as a multi-Worker fleet (\`gateway\` + \`svc-*\` each with its own \`wrangler.toml\`), using multi-Worker Wrangler local dev and separate staging/production environments, Service Bindings, Queues, D1, KV, and Durable Objects. Store secrets via Wrangler secrets and ignored \`.dev.vars\` files. Document build, preview, binding setup, and independent deploy commands.
+
+### Domain and DNS
+
+Use Cloudflare DNS for notes\\.example\\.com. Configure the Worker custom domain and document the matching application URL and OAuth callbacks when authentication is selected. Inspect existing DNS records and preserve unrelated records.
+
+## Authentication
+
+### Authentication foundation
+
+Implement modular Rust-native auth in dedicated \`crates/svc-auth\` (mounted externally via \`crates/gateway\` under \`/api/auth/*\` over Service Bindings) behind \`AuthStore\` and \`TokenStore\` traits (D1 owns \`users\`/\`sessions\`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory \`MemoryStore\` for fast native \`cargo test\` runs), using Web Crypto and \`workers-rs\`. Enforce authentication at \`crates/gateway\` with a typed \`AuthSession\` guard and propagate verified \`contracts\` capability claims to downstream \`svc-*\` Workers. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+
+### Email code
+
+Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Durable Objects for atomic consumption and rate limits). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+
+## UI / UX
+
+### Interface direction
+
+Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+
+Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
+
+Use responsive layouts, visible keyboard focus, labeled controls, accessible contrast, and clear loading, empty, error, and success states.
+
+### Core screens
+
+> Notes list, note editor, settings
+
+## Working rules
+
+### Git repository
+
+If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.
+
+Leave the remote unset until a repository URL is supplied.
+
+### Isolated worktrees
+
+Work on a dedicated branch in a separate worktree for the local Markdown ticket. Use a project-specific directory under ~/.codex/worktrees/[project]/[branch]. Record the base revision and check ownership before reusing a worktree. Preserve unrelated work and services.
+
+### Runtime isolation
+
+Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
+
+### Code cleanup
+
+Before delivery, review every touched file and the final diff. Remove unnecessary generated comments, defensive checks, casts, abstractions, and duplication. Follow surrounding conventions and keep the implementation proportional to the problem.
+
+### Work tracking
+
+Track work in local Markdown files under tasks/, with a stable identifier, title, status, requirements, acceptance criteria, and progress notes. Read the matching task before substantive work. Update the same file at planning, implementation, blocker, verification, and review milestones. Awaiting review is not Done.
+
+### Pull requests
+
+Use GitHub CLI (gh) for pull requests, reviews, and checks; inspect installed command help. Find the existing branch PR before creating a draft. Use a body file for multiline descriptions.
+
+After further pushes, verify that the PR references the current head revision and inspect its required checks.
+
+Link the verified pull request from the local Markdown ticket.
+
+Merge and deployment require explicit authorization, including the selected wrap-up authorization if applicable.
+
+### Agent questions
+
+Use the native agent question tool when user input is needed; use chat if it is unavailable. Wait for an answer before continuing dependent work; continue independent work where possible.
+
+### Agent skills
+
+Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+
+- [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
+- [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
+- [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
+- [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
+- [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+
+If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
+
+\`\`\`sh
+npx skills add https://github.com/anthropics/skills --skill frontend-design
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-composition-patterns
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
+npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
+npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+\`\`\`
+
+## Acceptance requirements
+
+### Verification
+
+Run the project’s type checks, linting, relevant automated tests, and production build. Exercise the requested MVP journeys with safe data, including desktop/mobile layouts and loading, empty, error, and success states. Fix scoped defects and rerun affected checks. Report exactly which checks passed and any incomplete checks.
+
+Include \`cargo kani -p proofs\` and the \`unsafe\`/\`kani::assume\` scope check outside \`crates/proofs\` in the verification run.
+
+Verify every selected authentication method end to end, including signout, protected-route access, invalid or expired credentials, and the return destination. Distinguish mocked provider checks from live provider verification.
+
+Confirm the chosen deployment recipe builds and starts in its intended runtime. Document required configuration and migrations without claiming an unperformed deployment succeeded.
+"
+`;
+
+exports[`contract generation > generates a complete, stable, standalone contract for function kaniVpsFixture() {
+  const config = (0,__vite_ssr_import_1__.createPreset)("kani-vps");
+  config.product = minimalFixture().product;
+  config.deployment.domain = "notes.example.com";
+  config.emailFrom = "hello@example.com";
+  return config;
+} 1`] = `
+"# Field Notes — Project contract
+
+## Product brief
+
+Build the project described below from a fresh repository. Treat this contract as the project brief. Keep the implementation self-contained; do not depend on another project’s source code or private configuration.
+
+### Purpose
+
+> A small notebook for independent researchers to collect observations\\.
+
+### Intended users
+
+> Independent researchers
+
+### MVP requirements
+
+> Create and organize notes\\.
+> Search existing observations\\.
+
+### Out of scope
+
+> Team collaboration and billing
+
+## Stack and structure
+
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) with \`crates/core\`, \`crates/proofs\`, \`crates/app\` (runtime-agnostic application services, \`AuthStore\`/\`TokenStore\`/\`AtomicGuard\` traits, and \`MemoryStore\` for fast \`cargo test -p app-core -p app\`), and \`crates/api\` (thin Axum + Tokio + SQLx adapter in \`crates/api/src/{domain,application,adapters,infra}\` with \`lib.rs\` and \`main.rs\`), alongside \`ui/\` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm). Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep \`app-core\`, capability-token gating, proof-scope rules, DB \`CHECK\` parity), feature change order (\`core\` -> \`proofs\` -> \`app\` -> \`api\` -> \`ui\`), and copy-paste verification commands.
+
+### Persistence
+
+Use Postgres with SQLx. Keep ordered, idempotent SQL migrations in \`crates/api/migrations\` with \`UNIQUE\`/\`CHECK\` constraints mirroring core invariants. Read \`DATABASE_URL\` from an ignored local env file or deployment secrets, and keep builds working offline (\`SQLX_OFFLINE=true\`, committing \`.sqlx/\` via \`cargo sqlx prepare\` when using compile-time macros). Document DB setup, \`sqlx migrate run\`, and metadata refresh; keep dev and prod data separate.
+
+### Cache
+
+Use Redis via \`redis::aio::ConnectionManager\` (\`REDIS_URL\`). Use \`GETDEL\` for atomic single-use tokens and atomic Lua scripts for versioned cache, compare-and-delete code verification, and rate-limit rules. Set explicit TTLs and cache-miss behavior; never treat cached values as durable data. Document local startup/connection.
+
+### Kani verified core
+
+Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it never shadows Rust’s sysroot \`::core\`) zero-dependency, \`#![forbid(unsafe_code)]\`, and pure production code—implementing domain, authorization, validation, and state-transition functions over primitives and slices with unforgeable private-field capability/decision tokens. Place all \`#[kani::proof]\` harnesses in a sibling crate \`crates/proofs\` (package \`proofs\`, depending only on \`app-core\`, with \`check-cfg = ['cfg(kani)']\`) verifying \`app-core\` through its public API. Gate every state mutation in \`crates/app\` and \`crates/api\` by requiring an \`app-core\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+
+## Infrastructure
+
+### Containers
+
+Provide a multi-stage Rust builder Dockerfile (\`SQLX_OFFLINE=true\`) copying the release \`crates/api\` binary and \`crates/api/migrations\` into a minimal non-root runtime image with a health check, alongside the \`ui/\` build and Docker Compose with secrets mounted outside the image.
+
+Include only the selected backing services: Postgres and Redis. Document service start, stop, logs, and data-volume behavior. Do not include credentials in images or committed Compose files.
+
+### Email delivery
+
+Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as hello@example\\.com. Verify the sender domain and document its DNS requirements.
+
+Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
+
+### Deployment target
+
+Target a Hetzner VPS with Docker Compose, a reverse proxy with HTTPS, health checks, persistent volumes where needed, and secrets outside the image. Document server prerequisites, deploy, restart, logs, storage backups, and rollback to the previous image. Use [server-address] until supplied.
+
+### Domain and DNS
+
+Use Cloudflare DNS for notes\\.example\\.com. Point the required records to [server-address], configure HTTPS with the VPS reverse proxy, and document the proxy and TLS settings. Inspect existing DNS records and preserve unrelated records.
+
+## Authentication
+
+### Authentication foundation
+
+Implement modular Rust-native auth in \`crates/app\` (mounted by \`crates/api\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (backed by Postgres app-owned \`users\`/\`sessions\`/\`verifications\` tables, Redis for ephemeral tokens and rate limits, and an in-memory \`MemoryStore\` in \`crates/app\` for fast \`cargo test -p app-core -p app\` runs). Enforce authentication on protected routes with a typed \`AuthSession\` extractor and gate mutations through \`app-core\` capability tokens. Configure signing secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+
+### Email code
+
+Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Redis \`GETDEL\` or atomic Lua compare-and-delete). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+
+## UI / UX
+
+### Interface direction
+
+Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+
+Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
+
+Use responsive layouts, visible keyboard focus, labeled controls, accessible contrast, and clear loading, empty, error, and success states.
+
+### Core screens
+
+> Notes list, note editor, settings
+
+## Working rules
+
+### Git repository
+
+If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.
+
+Leave the remote unset until a repository URL is supplied.
+
+### Isolated worktrees
+
+Work on a dedicated branch in a separate worktree for the local Markdown ticket. Use a project-specific directory under ~/.codex/worktrees/[project]/[branch]. Record the base revision and check ownership before reusing a worktree. Preserve unrelated work and services.
+
+### Runtime isolation
+
+Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
+
+### Code cleanup
+
+Before delivery, review every touched file and the final diff. Remove unnecessary generated comments, defensive checks, casts, abstractions, and duplication. Follow surrounding conventions and keep the implementation proportional to the problem.
+
+### Work tracking
+
+Track work in local Markdown files under tasks/, with a stable identifier, title, status, requirements, acceptance criteria, and progress notes. Read the matching task before substantive work. Update the same file at planning, implementation, blocker, verification, and review milestones. Awaiting review is not Done.
+
+### Pull requests
+
+Use GitHub CLI (gh) for pull requests, reviews, and checks; inspect installed command help. Find the existing branch PR before creating a draft. Use a body file for multiline descriptions.
+
+After further pushes, verify that the PR references the current head revision and inspect its required checks.
+
+Link the verified pull request from the local Markdown ticket.
+
+Merge and deployment require explicit authorization, including the selected wrap-up authorization if applicable.
+
+### Agent questions
+
+Use the native agent question tool when user input is needed; use chat if it is unavailable. Wait for an answer before continuing dependent work; continue independent work where possible.
+
+### Agent skills
+
+Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+
+- [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
+- [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
+- [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
+- [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
+- [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+
+If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
+
+\`\`\`sh
+npx skills add https://github.com/anthropics/skills --skill frontend-design
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-composition-patterns
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
+npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
+npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+\`\`\`
+
+## Acceptance requirements
+
+### Verification
+
+Run the project’s type checks, linting, relevant automated tests, and production build. Exercise the requested MVP journeys with safe data, including desktop/mobile layouts and loading, empty, error, and success states. Fix scoped defects and rerun affected checks. Report exactly which checks passed and any incomplete checks.
+
+Include \`cargo kani -p proofs\` and the \`unsafe\`/\`kani::assume\` scope check outside \`crates/proofs\` in the verification run.
+
+Verify every selected authentication method end to end, including signout, protected-route access, invalid or expired credentials, and the return destination. Distinguish mocked provider checks from live provider verification.
+
+Confirm the chosen deployment recipe builds and starts in its intended runtime. Document required configuration and migrations without claiming an unperformed deployment succeeded.
+"
+`;
+
+exports[`contract generation > generates a complete, stable, standalone contract for function kaniVpsServicesFixture() {
+  const config = (0,__vite_ssr_import_1__.createPreset)("kani-vps-services");
+  config.product = minimalFixture().product;
+  config.deployment.domain = "notes.example.com";
+  config.emailFrom = "hello@example.com";
+  return config;
+} 1`] = `
+"# Field Notes — Project contract
+
+## Product brief
+
+Build the project described below from a fresh repository. Treat this contract as the project brief. Keep the implementation self-contained; do not depend on another project’s source code or private configuration.
+
+### Purpose
+
+> A small notebook for independent researchers to collect observations\\.
+
+### Intended users
+
+> Independent researchers
+
+### MVP requirements
+
+> Create and organize notes\\.
+> Search existing observations\\.
+
+### Out of scope
+
+> Team collaboration and billing
+
+## Stack and structure
+
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) structured as Rust microservices: \`crates/contracts\` (shared zero-dep wire DTOs, event envelopes, capability tokens), \`crates/proofs\` (Kani harnesses), \`crates/gateway\` (public Axum edge/BFF serving \`ui/\`, validating auth/rate limits, propagating W3C \`traceparent\`), and bounded-context services (\`crates/svc-auth\` when auth is selected, plus \`crates/svc-<domain>\`), each built with Axum + Tokio + SQLx (\`domain/application/adapters/infra\` + \`MemoryStore\` tests). Communicate synchronously over typed internal HTTP/gRPC and asynchronously via NATS JetStream with a transactional outbox and idempotent consumers. Build \`ui/\` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep \`contracts\`, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (\`contracts\` -> \`proofs\` -> \`svc-*\` -> \`gateway\` -> \`ui\`), and copy-paste verification commands.
+
+### Persistence
+
+Use Postgres with SQLx using database-per-service (or schema-per-service with isolated credentials): each \`crates/svc-*\` owns its own ordered, idempotent SQL migrations (\`crates/svc-*/migrations\`) and \`UNIQUE\`/\`CHECK\` constraints mirroring contract invariants, with zero cross-service table queries. Read per-service \`DATABASE_URL\` from ignored local env files or mounted secrets, and keep builds working offline (\`SQLX_OFFLINE=true\`, committing \`.sqlx/\` via \`cargo sqlx prepare\` when using compile-time macros). Document DB setup, \`sqlx migrate run\`, and metadata refresh; keep dev and prod data separate.
+
+### Cache
+
+Use Redis via \`redis::aio::ConnectionManager\` (\`REDIS_URL\`). Use \`GETDEL\` for atomic single-use tokens and atomic Lua scripts for versioned cache, compare-and-delete code verification, and rate-limit rules. Set explicit TTLs and cache-miss behavior; never treat cached values as durable data. Document local startup/connection.
+
+### Kani verified core
+
+Keep \`crates/contracts\` (package \`contracts\`) zero-dependency by default (\`default = []\`, with an optional \`serde\` feature enabled only by \`gateway\`/\`svc-*\`), \`#![forbid(unsafe_code)]\`, and pure production code—implementing shared versioned wire types, event envelopes, domain/authz invariants, idempotency rules, and unforgeable private-field capability tokens over primitives and slices. Place all \`#[kani::proof]\` harnesses in \`crates/proofs\` (package \`proofs\`, depending only on \`contracts\` with default features, \`check-cfg = ['cfg(kani)']\`) verifying \`contracts\` through its public API. Gate every state mutation in \`crates/svc-*\` by requiring a \`contracts\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+
+## Infrastructure
+
+### Containers
+
+Provide multi-stage Rust builder Dockerfiles (\`SQLX_OFFLINE=true\`) copying each release service binary (\`gateway\`, \`svc-*\`) and its migrations into minimal non-root runtime images with health checks, alongside the \`ui/\` build and Docker Compose running \`gateway\`, \`svc-*\`, NATS JetStream, and mounted secrets outside images.
+
+Include only the selected backing services: Postgres and Redis. Document service start, stop, logs, and data-volume behavior. Do not include credentials in images or committed Compose files.
+
+### Email delivery
+
+Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as hello@example\\.com. Verify the sender domain and document its DNS requirements.
+
+Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
+
+### Deployment target
+
+Target a Hetzner VPS with Docker Compose, a reverse proxy with HTTPS, health checks, persistent volumes where needed, and secrets outside the image. Document server prerequisites, deploy, restart, logs, storage backups, and rollback to the previous image. Use [server-address] until supplied.
+
+### Domain and DNS
+
+Use Cloudflare DNS for notes\\.example\\.com. Point the required records to [server-address], configure HTTPS with the VPS reverse proxy, and document the proxy and TLS settings. Inspect existing DNS records and preserve unrelated records.
+
+## Authentication
+
+### Authentication foundation
+
+Implement modular Rust-native auth in dedicated \`crates/svc-auth\` (exposed externally via \`crates/gateway\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (backed by \`svc-auth\`’s own Postgres \`users\`/\`sessions\`/\`verifications\` tables, Redis for ephemeral tokens and rate limits, and an in-memory \`MemoryStore\` for fast \`cargo test\` runs). Enforce authentication at \`crates/gateway\` with a typed \`AuthSession\` extractor and propagate verified \`contracts\` capability claims to downstream \`svc-*\` services. Configure signing secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+
+### Email code
+
+Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Redis \`GETDEL\` or atomic Lua compare-and-delete). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+
+## UI / UX
+
+### Interface direction
+
+Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+
+Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
+
+Use responsive layouts, visible keyboard focus, labeled controls, accessible contrast, and clear loading, empty, error, and success states.
+
+### Core screens
+
+> Notes list, note editor, settings
+
+## Working rules
+
+### Git repository
+
+If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.
+
+Leave the remote unset until a repository URL is supplied.
+
+### Isolated worktrees
+
+Work on a dedicated branch in a separate worktree for the local Markdown ticket. Use a project-specific directory under ~/.codex/worktrees/[project]/[branch]. Record the base revision and check ownership before reusing a worktree. Preserve unrelated work and services.
+
+### Runtime isolation
+
+Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
+
+### Code cleanup
+
+Before delivery, review every touched file and the final diff. Remove unnecessary generated comments, defensive checks, casts, abstractions, and duplication. Follow surrounding conventions and keep the implementation proportional to the problem.
+
+### Work tracking
+
+Track work in local Markdown files under tasks/, with a stable identifier, title, status, requirements, acceptance criteria, and progress notes. Read the matching task before substantive work. Update the same file at planning, implementation, blocker, verification, and review milestones. Awaiting review is not Done.
+
+### Pull requests
+
+Use GitHub CLI (gh) for pull requests, reviews, and checks; inspect installed command help. Find the existing branch PR before creating a draft. Use a body file for multiline descriptions.
+
+After further pushes, verify that the PR references the current head revision and inspect its required checks.
+
+Link the verified pull request from the local Markdown ticket.
+
+Merge and deployment require explicit authorization, including the selected wrap-up authorization if applicable.
+
+### Agent questions
+
+Use the native agent question tool when user input is needed; use chat if it is unavailable. Wait for an answer before continuing dependent work; continue independent work where possible.
+
+### Agent skills
+
+Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+
+- [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
+- [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
+- [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
+- [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
+- [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+
+If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
+
+\`\`\`sh
+npx skills add https://github.com/anthropics/skills --skill frontend-design
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-composition-patterns
+npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
+npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
+npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+\`\`\`
+
+## Acceptance requirements
+
+### Verification
+
+Run the project’s type checks, linting, relevant automated tests, and production build. Exercise the requested MVP journeys with safe data, including desktop/mobile layouts and loading, empty, error, and success states. Fix scoped defects and rerun affected checks. Report exactly which checks passed and any incomplete checks.
+
+Include \`cargo kani -p proofs\` and the \`unsafe\`/\`kani::assume\` scope check outside \`crates/proofs\` in the verification run.
+
+Verify every selected authentication method end to end, including signout, protected-route access, invalid or expired credentials, and the return destination. Distinguish mocked provider checks from live provider verification.
+
+Confirm the chosen deployment recipe builds and starts in its intended runtime. Document required configuration and migrations without claiming an unperformed deployment succeeded.
+"
+`;
+
 exports[`contract generation > generates a complete, stable, standalone contract for function minimalFixture() {
   const config = (0,__vite_ssr_import_0__.emptyRecipe)();
   config.product = {

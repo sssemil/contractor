@@ -1,9 +1,13 @@
 import type { CSSProperties } from 'react';
-import { ArrowUpRight, Check, Cloud, FlaskConical, PanelsTopLeft, Server } from 'lucide-react';
+import { ArrowUpRight, Boxes, Check, Cloud, Cpu, FlaskConical, Network, PanelsTopLeft, Server, ShieldCheck } from 'lucide-react';
 import type { RecipeConfig } from '@/recipe/config';
 import { matchingPreset, presets, type PresetId } from '@/recipe/presets';
 
-const icons = { web: PanelsTopLeft, workers: Cloud, vps: Server, lean: FlaskConical };
+const icons: Record<PresetId, typeof PanelsTopLeft> = {
+  web: PanelsTopLeft, workers: Cloud, vps: Server, lean: FlaskConical,
+  'kani-vps': ShieldCheck, 'kani-cf': Cpu,
+  'kani-vps-services': Network, 'kani-cf-services': Boxes,
+};
 
 export function PresetPicker({ config, onSelect }: { config: RecipeConfig; onSelect: (id: PresetId) => void }) {
   const selected = matchingPreset(config);
