@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { skillIds } from './skills';
+import { skillIds, uiSkillIds } from './skills';
 
 export const moduleIds = [
   'monorepo', 'database', 'redis', 'kani', 'docker', 'auth', 'email',
@@ -78,7 +78,7 @@ export function defaultRecipe(): RecipeConfig {
   config.ui.style = 'polished';
   config.ui.color = 'blue';
   config.workflow = { tracker: 'markdown', pr: 'gh', questions: 'native', remote: '' };
-  config.skills.selected = [...skillIds];
+  config.skills.selected = [...uiSkillIds];
   return config;
 }
 

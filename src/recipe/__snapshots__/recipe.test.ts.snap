@@ -32,7 +32,7 @@ Build the project described below from a fresh repository. Treat this contract a
 
 ## Stack and structure
 
-Use a flat Cargo workspace (\`members = ["crates/*"]\`) with \`crates/core\`, \`crates/proofs\`, \`crates/app\` (runtime-agnostic application services, \`AuthStore\`/\`TokenStore\`/\`AtomicGuard\` traits, and \`MemoryStore\` for instant native \`cargo test -p app-core -p app\`), and \`crates/api\` (thin \`workers-rs\` adapter: \`worker\` crate, \`worker-build\`, Wrangler on \`wasm32-unknown-unknown\`), serving \`ui/\` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm) via Cloudflare Workers Static Assets. Use Cloudflare KV (with TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits; use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep \`app-core\`, capability-token gating, proof-scope rules, DB \`CHECK\` parity), feature change order (\`core\` -> \`proofs\` -> \`app\` -> \`api\` -> \`ui\`), and copy-paste verification commands.
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) with \`crates/core\`, \`crates/proofs\`, \`crates/app\` (runtime-agnostic application services, \`AuthStore\`/\`TokenStore\`/\`AtomicGuard\` traits, and \`MemoryStore\` for instant native \`cargo test -p app-core -p app\`), and \`crates/api\` (thin \`workers-rs\` adapter: \`worker\` crate, \`worker-build\`, Wrangler on \`wasm32-unknown-unknown\`), serving \`ui/\` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm, modular \`ui/src/{pages,components,lib}\`) via Cloudflare Workers Static Assets. Share code strictly via workspace crates (never \`#[path = ...]\` outside a crate). Use Cloudflare KV (with TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits; use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep \`app-core\`, capability-token gating, proof-scope rules, DB \`CHECK\` parity), feature change order (\`core\` -> \`proofs\` -> \`app\` -> \`api\` -> \`ui\`), and copy-paste verification commands.
 
 ### Persistence
 
@@ -40,7 +40,7 @@ Use Cloudflare D1 via \`worker::d1\` with ordered Wrangler SQL migrations in \`c
 
 ### Kani verified core
 
-Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it never shadows Rust’s sysroot \`::core\`) zero-dependency, \`#![forbid(unsafe_code)]\`, and pure production code—implementing domain, authorization, validation, and state-transition functions over primitives and slices with unforgeable private-field capability/decision tokens. Place all \`#[kani::proof]\` harnesses in a sibling crate \`crates/proofs\` (package \`proofs\`, depending only on \`app-core\`, with \`check-cfg = ['cfg(kani)']\`) verifying \`app-core\` through its public API. Gate every state mutation in \`crates/app\` and \`crates/api\` by requiring an \`app-core\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it never shadows Rust’s sysroot \`::core\`) zero-dependency, \`#![forbid(unsafe_code)]\`, and pure production code—implementing domain, authorization, validation, and state-transition functions over primitives and slices with unforgeable private-field capability/decision tokens. Place all \`#[kani::proof]\` harnesses in a sibling crate \`crates/proofs\` (package \`proofs\`, depending only on \`app-core\`, with \`check-cfg = ['cfg(kani)']\`), using symbolic \`kani::any()\` inputs (not hardcoded literals) to verify authz, capability gating, validation bounds, and state transitions through \`app-core\`’s public API. Gate every state mutation in \`crates/app\` and \`crates/api\` by requiring an \`app-core\` capability token. Wire \`cargo kani -p proofs\` and a proof-scope check (failing if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`) into local verification scripts and \`.github/workflows/ci.yml\`.
 
 ## Infrastructure
 
@@ -122,13 +122,19 @@ Use the native agent question tool when user input is needed; use chat if it is 
 
 ### Agent skills
 
-Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+Before starting a matching area of work, read and follow the \`SKILL.md\` for each selected skill that applies. Look in the project’s \`.agents/skills/\` or the agent’s installed skills.
 
 - [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
 - [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
 - [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
 - [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
 - [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+- [saas-ui-flows](https://skills.sh/sssemil/contractor/saas-ui-flows) by Contractor — Login/signup panels, user/org pill placement, workspace switcher, and account/org settings modals.
+- [better-auth-protocols](https://skills.sh/sssemil/contractor/better-auth-protocols) by Contractor — Language-agnostic /api/auth/* wire protocol, 5-table schema, OTP/OAuth/reset flows, rate limits, and fail-closed email delivery.
+- [kani-verified-rust](https://skills.sh/sssemil/contractor/kani-verified-rust) by Contractor — Flat Rust workspace, zero-dep core/contracts, unforgeable capability tokens, symbolic Kani proofs, and CI proof-scope checks.
+- [rust-cloudflare-workers](https://skills.sh/sssemil/contractor/rust-cloudflare-workers) by Contractor — workers-rs, D1 byte-length CHECKs, KV session cache, Durable Object atomic guards, and Static Assets.
+- [rust-native-auth](https://skills.sh/sssemil/contractor/rust-native-auth) by Contractor — Modular Rust auth with AuthStore/TokenStore traits, MemoryStore tests, and typed AuthSession extractors.
+- [agent-repo-hygiene](https://skills.sh/sssemil/contractor/agent-repo-hygiene) by Contractor — Concise root AGENTS.md, local task tracking, port/worktree isolation, and pre-delivery cleanup.
 
 If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
 
@@ -138,6 +144,12 @@ npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-compos
 npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
 npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
 npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+npx skills add https://github.com/sssemil/contractor --skill saas-ui-flows
+npx skills add https://github.com/sssemil/contractor --skill better-auth-protocols
+npx skills add https://github.com/sssemil/contractor --skill kani-verified-rust
+npx skills add https://github.com/sssemil/contractor --skill rust-cloudflare-workers
+npx skills add https://github.com/sssemil/contractor --skill rust-native-auth
+npx skills add https://github.com/sssemil/contractor --skill agent-repo-hygiene
 \`\`\`
 
 ## Acceptance requirements
@@ -186,7 +198,7 @@ Build the project described below from a fresh repository. Treat this contract a
 
 ## Stack and structure
 
-Use a flat Cargo workspace (\`members = ["crates/*"]\`) structured as Cloudflare Workers microservices: \`crates/contracts\` (shared zero-dep wire DTOs, event envelopes, capability tokens), \`crates/proofs\` (Kani harnesses), \`crates/gateway\` (public edge/BFF serving \`ui/\` via Cloudflare Workers Static Assets, validating auth/rate limits, propagating W3C \`traceparent\`), and bounded-context service Workers (\`crates/svc-auth\` when auth is selected, plus \`crates/svc-<domain>\`), each built with \`workers-rs\` (\`worker\` crate, \`worker-build\`, its own \`wrangler.toml\`, \`wasm32-unknown-unknown\`) with runtime-agnostic service logic + \`MemoryStore\` tests. Communicate synchronously via Cloudflare Service Bindings and asynchronously via Cloudflare Queues with idempotent consumers; use Cloudflare KV (TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits. Use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Build \`ui/\` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep \`contracts\`, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (\`contracts\` -> \`proofs\` -> \`svc-*\` -> \`gateway\` -> \`ui\`), and copy-paste verification commands.
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) structured as Cloudflare Workers microservices: \`crates/contracts-common\` (tiny shared primitives only), per-service \`crates/svc-*-contract\` crates (each service’s versioned wire DTOs, events, and capability tokens), \`crates/proofs\` (Kani harnesses), \`crates/gateway\` (public edge/BFF serving \`ui/\` via Cloudflare Workers Static Assets, validating auth/rate limits, propagating W3C \`traceparent\`), and bounded-context service Workers (\`crates/svc-auth\` when auth is selected, plus \`crates/svc-<domain>\`), each built with \`workers-rs\` (\`worker\` crate, \`worker-build\`, its own \`wrangler.toml\`, \`wasm32-unknown-unknown\`) organized into \`domain/application/adapters/infra\` modules with runtime-agnostic service logic + \`MemoryStore\` tests. Share code strictly via workspace crates (never \`#[path = ...]\` outside a crate). Communicate synchronously via Cloudflare Service Bindings and asynchronously via Cloudflare Queues with idempotent consumers; use Cloudflare KV (TTL) for sessions/cache and Durable Objects for atomic single-use tokens and rate limits. Use only Workers-native async I/O and bindings, never native OS TCP pools, external database/cache servers, or container runtimes. Build \`ui/\` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm using modular \`ui/src/{pages,components,lib}\` files. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep contract crates, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (\`svc-*-contract\` -> \`proofs\` -> \`svc-*\` -> \`gateway\` -> \`ui\`), and copy-paste verification commands.
 
 ### Persistence
 
@@ -194,7 +206,7 @@ Use database-per-service Cloudflare D1 via \`worker::d1\`: each \`crates/svc-*\`
 
 ### Kani verified core
 
-Keep \`crates/contracts\` (package \`contracts\`) zero-dependency by default (\`default = []\`, with an optional \`serde\` feature enabled only by \`gateway\`/\`svc-*\`), \`#![forbid(unsafe_code)]\`, and pure production code—implementing shared versioned wire types, event envelopes, domain/authz invariants, idempotency rules, and unforgeable private-field capability tokens over primitives and slices. Place all \`#[kani::proof]\` harnesses in \`crates/proofs\` (package \`proofs\`, depending only on \`contracts\` with default features, \`check-cfg = ['cfg(kani)']\`) verifying \`contracts\` through its public API. Gate every state mutation in \`crates/svc-*\` by requiring a \`contracts\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+Keep \`crates/contracts-common\` (tiny cross-cutting primitives only: IDs, roles, event envelopes, \`traceparent\`, base capability primitives) and per-service \`crates/svc-*-contract\` crates zero-dependency by default (\`default = []\`, with an optional \`serde\` feature enabled only by \`gateway\`/\`svc-*\`), \`#![forbid(unsafe_code)]\`, and pure production code—implementing versioned wire types, domain/authz invariants, idempotency rules, and unforgeable private-field capability tokens over primitives and slices. Place all \`#[kani::proof]\` harnesses in \`crates/proofs\` (package \`proofs\`, depending only on \`contracts-common\` and \`svc-*-contract\` with default features, \`check-cfg = ['cfg(kani)']\`), using symbolic \`kani::any()\` inputs (not hardcoded literals) to verify authz, capability gating, validation bounds, and event/idempotency invariants through their public APIs. Gate every state mutation in \`crates/svc-*\` by requiring a contract capability token. Wire \`cargo kani -p proofs\` and a proof-scope check (failing if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`) into local verification scripts and \`.github/workflows/ci.yml\`.
 
 ## Infrastructure
 
@@ -276,13 +288,20 @@ Use the native agent question tool when user input is needed; use chat if it is 
 
 ### Agent skills
 
-Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+Before starting a matching area of work, read and follow the \`SKILL.md\` for each selected skill that applies. Look in the project’s \`.agents/skills/\` or the agent’s installed skills.
 
 - [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
 - [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
 - [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
 - [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
 - [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+- [saas-ui-flows](https://skills.sh/sssemil/contractor/saas-ui-flows) by Contractor — Login/signup panels, user/org pill placement, workspace switcher, and account/org settings modals.
+- [better-auth-protocols](https://skills.sh/sssemil/contractor/better-auth-protocols) by Contractor — Language-agnostic /api/auth/* wire protocol, 5-table schema, OTP/OAuth/reset flows, rate limits, and fail-closed email delivery.
+- [kani-verified-rust](https://skills.sh/sssemil/contractor/kani-verified-rust) by Contractor — Flat Rust workspace, zero-dep core/contracts, unforgeable capability tokens, symbolic Kani proofs, and CI proof-scope checks.
+- [rust-cloudflare-workers](https://skills.sh/sssemil/contractor/rust-cloudflare-workers) by Contractor — workers-rs, D1 byte-length CHECKs, KV session cache, Durable Object atomic guards, and Static Assets.
+- [rust-microservices](https://skills.sh/sssemil/contractor/rust-microservices) by Contractor — Shared contracts, gateway BFF, DB-per-service isolation, traceparent, and async queues/events.
+- [rust-native-auth](https://skills.sh/sssemil/contractor/rust-native-auth) by Contractor — Modular Rust auth with AuthStore/TokenStore traits, MemoryStore tests, and typed AuthSession extractors.
+- [agent-repo-hygiene](https://skills.sh/sssemil/contractor/agent-repo-hygiene) by Contractor — Concise root AGENTS.md, local task tracking, port/worktree isolation, and pre-delivery cleanup.
 
 If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
 
@@ -292,6 +311,13 @@ npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-compos
 npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
 npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
 npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+npx skills add https://github.com/sssemil/contractor --skill saas-ui-flows
+npx skills add https://github.com/sssemil/contractor --skill better-auth-protocols
+npx skills add https://github.com/sssemil/contractor --skill kani-verified-rust
+npx skills add https://github.com/sssemil/contractor --skill rust-cloudflare-workers
+npx skills add https://github.com/sssemil/contractor --skill rust-microservices
+npx skills add https://github.com/sssemil/contractor --skill rust-native-auth
+npx skills add https://github.com/sssemil/contractor --skill agent-repo-hygiene
 \`\`\`
 
 ## Acceptance requirements
@@ -340,7 +366,7 @@ Build the project described below from a fresh repository. Treat this contract a
 
 ## Stack and structure
 
-Use a flat Cargo workspace (\`members = ["crates/*"]\`) with \`crates/core\`, \`crates/proofs\`, \`crates/app\` (runtime-agnostic application services, \`AuthStore\`/\`TokenStore\`/\`AtomicGuard\` traits, and \`MemoryStore\` for fast \`cargo test -p app-core -p app\`), and \`crates/api\` (thin Axum + Tokio + SQLx adapter in \`crates/api/src/{domain,application,adapters,infra}\` with \`lib.rs\` and \`main.rs\`), alongside \`ui/\` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm). Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep \`app-core\`, capability-token gating, proof-scope rules, DB \`CHECK\` parity), feature change order (\`core\` -> \`proofs\` -> \`app\` -> \`api\` -> \`ui\`), and copy-paste verification commands.
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) with \`crates/core\`, \`crates/proofs\`, \`crates/app\` (runtime-agnostic application services, \`AuthStore\`/\`TokenStore\`/\`AtomicGuard\` traits, and \`MemoryStore\` for fast \`cargo test -p app-core -p app\`), and \`crates/api\` (thin Axum + Tokio + SQLx adapter in \`crates/api/src/{domain,application,adapters,infra}\` with \`lib.rs\` and \`main.rs\`), alongside \`ui/\` (React, Vite, TypeScript, Tailwind CSS, shadcn/ui, pnpm, modular \`ui/src/{pages,components,lib}\`). Share code strictly via workspace crates (never \`#[path = ...]\` outside a crate). Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate ownership map, non-negotiable invariants (zero-dep \`app-core\`, capability-token gating, proof-scope rules, DB \`CHECK\` parity), feature change order (\`core\` -> \`proofs\` -> \`app\` -> \`api\` -> \`ui\`), and copy-paste verification commands.
 
 ### Persistence
 
@@ -352,7 +378,7 @@ Use Redis via \`redis::aio::ConnectionManager\` (\`REDIS_URL\`). Use \`GETDEL\` 
 
 ### Kani verified core
 
-Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it never shadows Rust’s sysroot \`::core\`) zero-dependency, \`#![forbid(unsafe_code)]\`, and pure production code—implementing domain, authorization, validation, and state-transition functions over primitives and slices with unforgeable private-field capability/decision tokens. Place all \`#[kani::proof]\` harnesses in a sibling crate \`crates/proofs\` (package \`proofs\`, depending only on \`app-core\`, with \`check-cfg = ['cfg(kani)']\`) verifying \`app-core\` through its public API. Gate every state mutation in \`crates/app\` and \`crates/api\` by requiring an \`app-core\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it never shadows Rust’s sysroot \`::core\`) zero-dependency, \`#![forbid(unsafe_code)]\`, and pure production code—implementing domain, authorization, validation, and state-transition functions over primitives and slices with unforgeable private-field capability/decision tokens. Place all \`#[kani::proof]\` harnesses in a sibling crate \`crates/proofs\` (package \`proofs\`, depending only on \`app-core\`, with \`check-cfg = ['cfg(kani)']\`), using symbolic \`kani::any()\` inputs (not hardcoded literals) to verify authz, capability gating, validation bounds, and state transitions through \`app-core\`’s public API. Gate every state mutation in \`crates/app\` and \`crates/api\` by requiring an \`app-core\` capability token. Wire \`cargo kani -p proofs\` and a proof-scope check (failing if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`) into local verification scripts and \`.github/workflows/ci.yml\`.
 
 ## Infrastructure
 
@@ -440,13 +466,19 @@ Use the native agent question tool when user input is needed; use chat if it is 
 
 ### Agent skills
 
-Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+Before starting a matching area of work, read and follow the \`SKILL.md\` for each selected skill that applies. Look in the project’s \`.agents/skills/\` or the agent’s installed skills.
 
 - [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
 - [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
 - [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
 - [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
 - [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+- [saas-ui-flows](https://skills.sh/sssemil/contractor/saas-ui-flows) by Contractor — Login/signup panels, user/org pill placement, workspace switcher, and account/org settings modals.
+- [better-auth-protocols](https://skills.sh/sssemil/contractor/better-auth-protocols) by Contractor — Language-agnostic /api/auth/* wire protocol, 5-table schema, OTP/OAuth/reset flows, rate limits, and fail-closed email delivery.
+- [kani-verified-rust](https://skills.sh/sssemil/contractor/kani-verified-rust) by Contractor — Flat Rust workspace, zero-dep core/contracts, unforgeable capability tokens, symbolic Kani proofs, and CI proof-scope checks.
+- [rust-clean-api](https://skills.sh/sssemil/contractor/rust-clean-api) by Contractor — Axum clean architecture, SQLx offline migrations, Redis Lua scripts, and VPS Docker Compose.
+- [rust-native-auth](https://skills.sh/sssemil/contractor/rust-native-auth) by Contractor — Modular Rust auth with AuthStore/TokenStore traits, MemoryStore tests, and typed AuthSession extractors.
+- [agent-repo-hygiene](https://skills.sh/sssemil/contractor/agent-repo-hygiene) by Contractor — Concise root AGENTS.md, local task tracking, port/worktree isolation, and pre-delivery cleanup.
 
 If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
 
@@ -456,6 +488,12 @@ npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-compos
 npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
 npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
 npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+npx skills add https://github.com/sssemil/contractor --skill saas-ui-flows
+npx skills add https://github.com/sssemil/contractor --skill better-auth-protocols
+npx skills add https://github.com/sssemil/contractor --skill kani-verified-rust
+npx skills add https://github.com/sssemil/contractor --skill rust-clean-api
+npx skills add https://github.com/sssemil/contractor --skill rust-native-auth
+npx skills add https://github.com/sssemil/contractor --skill agent-repo-hygiene
 \`\`\`
 
 ## Acceptance requirements
@@ -504,7 +542,7 @@ Build the project described below from a fresh repository. Treat this contract a
 
 ## Stack and structure
 
-Use a flat Cargo workspace (\`members = ["crates/*"]\`) structured as Rust microservices: \`crates/contracts\` (shared zero-dep wire DTOs, event envelopes, capability tokens), \`crates/proofs\` (Kani harnesses), \`crates/gateway\` (public Axum edge/BFF serving \`ui/\`, validating auth/rate limits, propagating W3C \`traceparent\`), and bounded-context services (\`crates/svc-auth\` when auth is selected, plus \`crates/svc-<domain>\`), each built with Axum + Tokio + SQLx (\`domain/application/adapters/infra\` + \`MemoryStore\` tests). Communicate synchronously over typed internal HTTP/gRPC and asynchronously via NATS JetStream with a transactional outbox and idempotent consumers. Build \`ui/\` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep \`contracts\`, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (\`contracts\` -> \`proofs\` -> \`svc-*\` -> \`gateway\` -> \`ui\`), and copy-paste verification commands.
+Use a flat Cargo workspace (\`members = ["crates/*"]\`) structured as Rust microservices: \`crates/contracts-common\` (tiny shared primitives only), per-service \`crates/svc-*-contract\` crates (each service’s versioned wire DTOs, events, and capability tokens), \`crates/proofs\` (Kani harnesses), \`crates/gateway\` (public Axum edge/BFF serving \`ui/\`, validating auth/rate limits, propagating W3C \`traceparent\`), and bounded-context services (\`crates/svc-auth\` when auth is selected, plus \`crates/svc-<domain>\`), each built with Axum + Tokio + SQLx (\`domain/application/adapters/infra\` + \`MemoryStore\` tests). Share code strictly via workspace crates (never \`#[path = ...]\` outside a crate). Communicate synchronously over typed internal HTTP/gRPC and asynchronously via NATS JetStream with a transactional outbox and idempotent consumers. Build \`ui/\` with React, Vite, TypeScript, Tailwind CSS, shadcn/ui, and pnpm using modular \`ui/src/{pages,components,lib}\` files. Commit \`Cargo.lock\` and the frontend lockfile; expose documented dev, test, and production build commands. Write a concise root \`AGENTS.md\` (~50–80 lines) with the crate/service ownership map, non-negotiable invariants (zero-dep contract crates, capability-token gating, DB-per-service isolation, proof-scope rules), feature change order (\`svc-*-contract\` -> \`proofs\` -> \`svc-*\` -> \`gateway\` -> \`ui\`), and copy-paste verification commands.
 
 ### Persistence
 
@@ -516,7 +554,7 @@ Use Redis via \`redis::aio::ConnectionManager\` (\`REDIS_URL\`). Use \`GETDEL\` 
 
 ### Kani verified core
 
-Keep \`crates/contracts\` (package \`contracts\`) zero-dependency by default (\`default = []\`, with an optional \`serde\` feature enabled only by \`gateway\`/\`svc-*\`), \`#![forbid(unsafe_code)]\`, and pure production code—implementing shared versioned wire types, event envelopes, domain/authz invariants, idempotency rules, and unforgeable private-field capability tokens over primitives and slices. Place all \`#[kani::proof]\` harnesses in \`crates/proofs\` (package \`proofs\`, depending only on \`contracts\` with default features, \`check-cfg = ['cfg(kani)']\`) verifying \`contracts\` through its public API. Gate every state mutation in \`crates/svc-*\` by requiring a \`contracts\` capability token. Run \`cargo kani -p proofs\` in verification and fail CI/verification if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`.
+Keep \`crates/contracts-common\` (tiny cross-cutting primitives only: IDs, roles, event envelopes, \`traceparent\`, base capability primitives) and per-service \`crates/svc-*-contract\` crates zero-dependency by default (\`default = []\`, with an optional \`serde\` feature enabled only by \`gateway\`/\`svc-*\`), \`#![forbid(unsafe_code)]\`, and pure production code—implementing versioned wire types, domain/authz invariants, idempotency rules, and unforgeable private-field capability tokens over primitives and slices. Place all \`#[kani::proof]\` harnesses in \`crates/proofs\` (package \`proofs\`, depending only on \`contracts-common\` and \`svc-*-contract\` with default features, \`check-cfg = ['cfg(kani)']\`), using symbolic \`kani::any()\` inputs (not hardcoded literals) to verify authz, capability gating, validation bounds, and event/idempotency invariants through their public APIs. Gate every state mutation in \`crates/svc-*\` by requiring a contract capability token. Wire \`cargo kani -p proofs\` and a proof-scope check (failing if \`unsafe\` or \`kani::assume\` appears anywhere outside \`crates/proofs\`) into local verification scripts and \`.github/workflows/ci.yml\`.
 
 ## Infrastructure
 
@@ -604,13 +642,20 @@ Use the native agent question tool when user input is needed; use chat if it is 
 
 ### Agent skills
 
-Before UI work, read and follow the \`SKILL.md\` for each selected skill that matches the task. Look in the project’s \`.agents/skills/\` or the agent’s installed skills. Skip these skills for non-UI work.
+Before starting a matching area of work, read and follow the \`SKILL.md\` for each selected skill that applies. Look in the project’s \`.agents/skills/\` or the agent’s installed skills.
 
 - [frontend-design](https://skills.sh/anthropics/skills/frontend-design) by Anthropic — New screens and visual redesigns.
 - [vercel-composition-patterns](https://skills.sh/vercel-labs/agent-skills/vercel-composition-patterns) by Vercel Labs — Component APIs, boolean props, and compound components. Read the applicable linked files under \`rules/\`.
 - [vercel-react-best-practices](https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices) by Vercel Labs — React and Next.js performance. Read the applicable linked files under \`rules/\`.
 - [writing-guidelines](https://skills.sh/vercel-labs/agent-skills/writing-guidelines) by Vercel Labs — Interface copy.
 - [web-design-guidelines](https://skills.sh/vercel-labs/agent-skills/web-design-guidelines) by Vercel Labs — Explicit UI, accessibility, or UX reviews.
+- [saas-ui-flows](https://skills.sh/sssemil/contractor/saas-ui-flows) by Contractor — Login/signup panels, user/org pill placement, workspace switcher, and account/org settings modals.
+- [better-auth-protocols](https://skills.sh/sssemil/contractor/better-auth-protocols) by Contractor — Language-agnostic /api/auth/* wire protocol, 5-table schema, OTP/OAuth/reset flows, rate limits, and fail-closed email delivery.
+- [kani-verified-rust](https://skills.sh/sssemil/contractor/kani-verified-rust) by Contractor — Flat Rust workspace, zero-dep core/contracts, unforgeable capability tokens, symbolic Kani proofs, and CI proof-scope checks.
+- [rust-clean-api](https://skills.sh/sssemil/contractor/rust-clean-api) by Contractor — Axum clean architecture, SQLx offline migrations, Redis Lua scripts, and VPS Docker Compose.
+- [rust-microservices](https://skills.sh/sssemil/contractor/rust-microservices) by Contractor — Shared contracts, gateway BFF, DB-per-service isolation, traceparent, and async queues/events.
+- [rust-native-auth](https://skills.sh/sssemil/contractor/rust-native-auth) by Contractor — Modular Rust auth with AuthStore/TokenStore traits, MemoryStore tests, and typed AuthSession extractors.
+- [agent-repo-hygiene](https://skills.sh/sssemil/contractor/agent-repo-hygiene) by Contractor — Concise root AGENTS.md, local task tracking, port/worktree isolation, and pre-delivery cleanup.
 
 If a matching skill is missing, run its command from the project root and select your coding agent when prompted.
 
@@ -620,6 +665,13 @@ npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-compos
 npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices
 npx skills add https://github.com/vercel-labs/agent-skills --skill writing-guidelines
 npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+npx skills add https://github.com/sssemil/contractor --skill saas-ui-flows
+npx skills add https://github.com/sssemil/contractor --skill better-auth-protocols
+npx skills add https://github.com/sssemil/contractor --skill kani-verified-rust
+npx skills add https://github.com/sssemil/contractor --skill rust-clean-api
+npx skills add https://github.com/sssemil/contractor --skill rust-microservices
+npx skills add https://github.com/sssemil/contractor --skill rust-native-auth
+npx skills add https://github.com/sssemil/contractor --skill agent-repo-hygiene
 \`\`\`
 
 ## Acceptance requirements

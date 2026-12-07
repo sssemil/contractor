@@ -51,7 +51,8 @@ describe('starting points', () => {
     if (id === 'kani-vps-services') {
       expect(config.backend).toBe('rust');
       expect(config.rustArchitecture).toBe('microservices');
-      expect(output).toContain('crates/contracts');
+      expect(output).toContain('crates/contracts-common');
+      expect(output).toContain('crates/svc-*-contract');
       expect(output).toContain('crates/gateway');
       expect(output).toContain('NATS JetStream');
       expect(output).not.toMatch(/Better Auth|Drizzle/);
@@ -59,7 +60,8 @@ describe('starting points', () => {
     if (id === 'kani-cf-services') {
       expect(config.backend).toBe('rust');
       expect(config.rustArchitecture).toBe('microservices');
-      expect(output).toContain('crates/contracts');
+      expect(output).toContain('crates/contracts-common');
+      expect(output).toContain('crates/svc-*-contract');
       expect(output).toContain('crates/gateway');
       expect(output).toContain('Cloudflare Service Bindings');
       expect(output).not.toMatch(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
@@ -97,6 +99,8 @@ describe('starting points', () => {
     const kaniVps = createPreset('kani-vps');
     expect(matchingPreset(kaniVps)).toBe('kani-vps');
     kaniVps.rustArchitecture = 'microservices';
+    expect(matchingPreset(kaniVps)).toBeUndefined();
+    kaniVps.skills.selected.push('rust-microservices');
     expect(matchingPreset(kaniVps)).toBe('kani-vps-services');
     kaniVps.backend = 'tanstack';
     expect(matchingPreset(kaniVps)).toBeUndefined();

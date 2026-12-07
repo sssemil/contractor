@@ -82,7 +82,7 @@ export function Configurator({ config, onChange, group, resolved, active, onHigh
         {config.backend === 'rust' && (
           <SelectField label="Rust architecture" value={config.rustArchitecture} onChange={(rustArchitecture) => onChange({ ...config, rustArchitecture })}>
             <option value="monolith">Modular monolith (core / proofs / app / api)</option>
-            <option value="microservices">Microservices (contracts / proofs / gateway / svc-*)</option>
+            <option value="microservices">Microservices (gateway / svc-* / svc-*-contract / proofs)</option>
           </SelectField>
         )}
         <div className="baseline-card">

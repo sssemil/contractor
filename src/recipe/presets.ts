@@ -1,5 +1,5 @@
 import { defaultRecipe, emptyRecipe, type RecipeConfig } from './config';
-import { skillIds } from './skills';
+import { uiSkillIds } from './skills';
 
 export const presets = [
   { id: 'web', label: 'Web app', description: 'A full app setup with login, storage, and review tools.', detail: 'Postgres · Redis · Cloudflare DNS', color: '#137a6d' },
@@ -19,7 +19,7 @@ export function createPreset(id: PresetId): RecipeConfig {
     config.selected = config.selected.filter((module) => !['password', 'redis', 'tailnet', 'demo', 'wrapup'].includes(module));
   }
   if (id === 'lean') {
-    config.skills.selected = [...skillIds];
+    config.skills.selected = [...uiSkillIds];
     config.selected = ['git', 'cleanup', 'verification'];
     config.workflow.questions = 'native';
   }
@@ -33,19 +33,33 @@ export function createPreset(id: PresetId): RecipeConfig {
     config.deployment.cloudflareDns = true;
   }
   if (id === 'kani-vps' || id === 'kani-vps-services') {
+    const micro = id === 'kani-vps-services';
     config.backend = 'rust';
-    config.rustArchitecture = id === 'kani-vps-services' ? 'microservices' : 'monolith';
+    config.rustArchitecture = micro ? 'microservices' : 'monolith';
     config.deployment.target = 'vps';
     config.deployment.vpsProvider = 'hetzner';
     config.deployment.cloudflareDns = true;
     config.selected = ['database', 'redis', 'emailCode', 'kani', 'docker', 'git', 'worktrees', 'runtime', 'cleanup', 'verification'];
+    config.skills.selected = [
+      ...uiSkillIds,
+      'better-auth-protocols', 'kani-verified-rust', 'rust-clean-api',
+      ...(micro ? ['rust-microservices' as const] : []),
+      'rust-native-auth', 'agent-repo-hygiene',
+    ];
   }
   if (id === 'kani-cf' || id === 'kani-cf-services') {
+    const micro = id === 'kani-cf-services';
     config.backend = 'rust';
-    config.rustArchitecture = id === 'kani-cf-services' ? 'microservices' : 'monolith';
+    config.rustArchitecture = micro ? 'microservices' : 'monolith';
     config.deployment.target = 'workers';
     config.deployment.cloudflareDns = true;
     config.selected = ['database', 'emailCode', 'kani', 'git', 'worktrees', 'runtime', 'cleanup', 'verification'];
+    config.skills.selected = [
+      ...uiSkillIds,
+      'better-auth-protocols', 'kani-verified-rust', 'rust-cloudflare-workers',
+      ...(micro ? ['rust-microservices' as const] : []),
+      'rust-native-auth', 'agent-repo-hygiene',
+    ];
   }
   return config;
 }

@@ -123,7 +123,7 @@ describe('recipe resolution', () => {
 describe('contract generation', () => {
   it('includes install commands by default and limits guidance to selected skills', () => {
     const config = defaultRecipe();
-    expect(config.skills.selected).toHaveLength(5);
+    expect(config.skills.selected).toHaveLength(6);
     config.skills.selected = ['vercel-composition-patterns'];
     config.skills.note = 'Follow existing component patterns.';
     const output = () => buildContract(config).blocks.find((block) => block.id === 'skills')?.markdown;
@@ -232,7 +232,8 @@ describe('contract generation', () => {
 
   it('generates microservices contracts for kani-vps-services and kani-cf-services', () => {
     const vpsOut = buildContract(kaniVpsServicesFixture()).markdown;
-    expect(vpsOut).toContain('crates/contracts');
+    expect(vpsOut).toContain('crates/contracts-common');
+    expect(vpsOut).toContain('crates/svc-*-contract');
     expect(vpsOut).toContain('crates/proofs');
     expect(vpsOut).toContain('crates/gateway');
     expect(vpsOut).toContain('crates/svc-auth');
@@ -243,7 +244,8 @@ describe('contract generation', () => {
     expect(vpsOut).not.toMatch(/Better Auth|Drizzle|dokustatus/);
 
     const cfOut = buildContract(kaniCfServicesFixture()).markdown;
-    expect(cfOut).toContain('crates/contracts');
+    expect(cfOut).toContain('crates/contracts-common');
+    expect(cfOut).toContain('crates/svc-*-contract');
     expect(cfOut).toContain('crates/proofs');
     expect(cfOut).toContain('crates/gateway');
     expect(cfOut).toContain('crates/svc-auth');
