@@ -88,7 +88,7 @@ export function matchingPreset(config: RecipeConfig): PresetId | undefined {
     recipe.deployment.target === 'workers' ? recipe.emailProvider : 'resend',
     [...recipe.selected].sort(),
     recipe.deployment.target, recipe.deployment.vpsProvider, recipe.deployment.cloudflareDns,
-    recipe.ui.style, recipe.ui.navigation, recipe.ui.theme, recipe.ui.color,
+    recipe.ui.style, recipe.ui.navigation, recipe.ui.theme, recipe.ui.themeSwitcher, recipe.ui.color,
     recipe.workflow.tracker, recipe.workflow.pr, recipe.workflow.questions,
     [...recipe.skills.selected].sort(), recipe.skills.install,
   ]);

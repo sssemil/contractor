@@ -41,7 +41,7 @@ Honor the recipe's `auth_flow_mode`:
   - Portal-rendered, viewport-clamped popover with keyboard `Escape` + outside-click dismissal.
   - **Header**: user's real display name + email.
   - **Multi-tenant workspace section** (when orgs/workspaces exist): active workspace header, Workspace Settings (owner/admin only), Members & Invites, **Switch workspace** submenu (add search filter when >5 workspaces), and `+ Create workspace`.
-  - **Account items**: **Settings** (opens Account Settings modal), optional workspace/help/invitations/theme items.
+  - **Account items**: **Settings** (opens Account Settings modal), compact inline `System` / `Light` / `Dark` theme toggle (when theme switching is enabled), and optional workspace/help/invitations items.
   - **Footer**: **Sign out** (destructive styling; clears session and redirects to `/login`).
 
 ## 3. Dual-Pane Account & Workspace Settings Modal (Overlay + Deep-Linkable)
@@ -52,7 +52,9 @@ Honor the recipe's `auth_flow_mode`:
   - **Name** (editable) and **Email** (displayed; **Username** `@handle` edit sub-modal when usernames are enabled).
   - **Linked accounts**: displays connected OAuth providers (e.g., Google `Connected`) and connection state.
   - **Sign-in & security sub-view**: lists enabled sign-in methods (Email code, OAuth, optional password) and **Active sessions** showing device/user-agent, IP/timestamp, and per-session **Revoke** action backed by `GET /api/auth/sessions` and `DELETE /api/auth/sessions/:id` (plus `"Sign out other sessions"`).
-  - Optional Appearance (light/dark/system), Invites, and Danger zone (delete account) sections.
+  - **Preferences tab (`/account/preferences`)**:
+    - **Theme switcher (`System` / `Light` / `Dark`)**: 3-card visual preview picker (`System` with split light/dark thumbnail, `Light` thumbnail, `Dark` thumbnail). Persist to `localStorage`, run a first-paint init script before hydration to set `document.documentElement.classList.toggle("dark", ...)` and `document.documentElement.style.colorScheme` with zero flash, and mount a reactive listener syncing `prefers-color-scheme` and cross-tab `storage` events. Also surface a compact quick-access switcher in the account popover (or header/auth corner when signed out) where it fits naturally.
+  - Optional Invites and Danger zone (delete account) sections.
 - **Workspace tabs** (multi-tenant): General (name, slug, avatar), Members & Invites (role select `owner`/`admin`/`member`, pending invites, revoke/resend, shareable `/invite/:id` link, Leave workspace), API Keys / Integrations (show secret once on create, list prefix/last-used, revoke), Danger zone (transfer ownership, delete workspace).
 - **Owner & leaving guards in UI**:
   - If the current user is the sole `owner`, disable `"Leave workspace"` with an inline explanation (`"Transfer ownership or delete this workspace before leaving."`) and direct links to both actions.

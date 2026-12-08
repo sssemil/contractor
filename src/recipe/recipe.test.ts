@@ -312,6 +312,11 @@ describe('contract generation', () => {
     const vpsOut = buildContract(nonWorkers).markdown;
     expect(vpsOut).toContain('Use Resend for transactional email');
     expect(vpsOut).not.toContain('[[send_email]]');
+    expect(vpsOut).toContain('`System` / `Light` / `Dark` theme switcher');
+    expect(vpsOut).toContain('Account Settings → Preferences');
+
+    nonWorkers.ui.themeSwitcher = false;
+    expect(buildContract(nonWorkers).markdown).not.toContain('`System` / `Light` / `Dark` theme switcher');
   });
 });
 

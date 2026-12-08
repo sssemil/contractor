@@ -354,8 +354,11 @@ export function buildContract(config: RecipeConfig) {
     '### Interface direction',
     'Use a ' + config.ui.style + ' visual style with ' +
       (config.ui.navigation === 'sidebar' ? 'sidebar navigation' : 'top navigation') +
-      '. Set the theme to ' + (config.ui.theme === 'system' ? 'follow the system preference' : config.ui.theme) +
+      '. Set the default theme to ' + (config.ui.theme === 'system' ? 'follow the system preference' : config.ui.theme) +
       ' and use a ' + config.ui.color + ' primary palette.',
+    config.ui.themeSwitcher
+      ? 'Include a runtime `System` / `Light` / `Dark` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in `localStorage`, apply `class="dark"` and `document.documentElement.style.colorScheme` on first paint before hydration to avoid flash, and sync live with `prefers-color-scheme` and cross-tab `storage` events.'
+      : '',
     config.ui.style === 'minimal'
       ? 'Keep the design barebones, clear, and functional. Prioritize the core task over decorative elements.'
       : 'Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.',

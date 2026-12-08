@@ -76,7 +76,9 @@ Implement a passwordless 6-digit email code flow behind auth traits with short-l
 
 ### Interface direction
 
-Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+Use a polished visual style with sidebar navigation. Set the default theme to follow the system preference and use a blue primary palette.
+
+Include a runtime \`System\` / \`Light\` / \`Dark\` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in \`localStorage\`, apply \`class="dark"\` and \`document.documentElement.style.colorScheme\` on first paint before hydration to avoid flash, and sync live with \`prefers-color-scheme\` and cross-tab \`storage\` events.
 
 Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
 
@@ -250,7 +252,9 @@ Implement a passwordless 6-digit email code flow behind auth traits with short-l
 
 ### Interface direction
 
-Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+Use a polished visual style with sidebar navigation. Set the default theme to follow the system preference and use a blue primary palette.
+
+Include a runtime \`System\` / \`Light\` / \`Dark\` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in \`localStorage\`, apply \`class="dark"\` and \`document.documentElement.style.colorScheme\` on first paint before hydration to avoid flash, and sync live with \`prefers-color-scheme\` and cross-tab \`storage\` events.
 
 Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
 
@@ -436,7 +440,9 @@ Implement a passwordless 6-digit email code flow behind auth traits with short-l
 
 ### Interface direction
 
-Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+Use a polished visual style with sidebar navigation. Set the default theme to follow the system preference and use a blue primary palette.
+
+Include a runtime \`System\` / \`Light\` / \`Dark\` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in \`localStorage\`, apply \`class="dark"\` and \`document.documentElement.style.colorScheme\` on first paint before hydration to avoid flash, and sync live with \`prefers-color-scheme\` and cross-tab \`storage\` events.
 
 Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
 
@@ -620,7 +626,9 @@ Implement a passwordless 6-digit email code flow behind auth traits with short-l
 
 ### Interface direction
 
-Use a polished visual style with sidebar navigation. Set the theme to follow the system preference and use a blue primary palette.
+Use a polished visual style with sidebar navigation. Set the default theme to follow the system preference and use a blue primary palette.
+
+Include a runtime \`System\` / \`Light\` / \`Dark\` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in \`localStorage\`, apply \`class="dark"\` and \`document.documentElement.style.colorScheme\` on first paint before hydration to avoid flash, and sync live with \`prefers-color-scheme\` and cross-tab \`storage\` events.
 
 Use consistent typography, spacing, and restrained visual hierarchy. Polish the core screens without introducing unrelated features.
 
@@ -769,7 +777,9 @@ Deliver a locally runnable Node.js application. Document pnpm install, pnpm dev,
 
 ### Interface direction
 
-Use a minimal visual style with sidebar navigation. Set the theme to follow the system preference and use a neutral primary palette.
+Use a minimal visual style with sidebar navigation. Set the default theme to follow the system preference and use a neutral primary palette.
+
+Include a runtime \`System\` / \`Light\` / \`Dark\` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in \`localStorage\`, apply \`class="dark"\` and \`document.documentElement.style.colorScheme\` on first paint before hydration to avoid flash, and sync live with \`prefers-color-scheme\` and cross-tab \`storage\` events.
 
 Keep the design barebones, clear, and functional. Prioritize the core task over decorative elements.
 
@@ -880,7 +890,9 @@ Use the selected persistent Chromium session for Google Console and consent setu
 
 ### Interface direction
 
-Use a minimal visual style with sidebar navigation. Set the theme to follow the system preference and use a neutral primary palette.
+Use a minimal visual style with sidebar navigation. Set the default theme to follow the system preference and use a neutral primary palette.
+
+Include a runtime \`System\` / \`Light\` / \`Dark\` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in \`localStorage\`, apply \`class="dark"\` and \`document.documentElement.style.colorScheme\` on first paint before hydration to avoid flash, and sync live with \`prefers-color-scheme\` and cross-tab \`storage\` events.
 
 Keep the design barebones, clear, and functional. Prioritize the core task over decorative elements.
 
@@ -1022,7 +1034,9 @@ Have the user complete provider authentication and MFA in their own browser when
 
 ### Interface direction
 
-Use a minimal visual style with sidebar navigation. Set the theme to follow the system preference and use a neutral primary palette.
+Use a minimal visual style with sidebar navigation. Set the default theme to follow the system preference and use a neutral primary palette.
+
+Include a runtime \`System\` / \`Light\` / \`Dark\` theme switcher in **Account Settings → Preferences** (3-card visual preview picker showing split System, Light, and Dark panes) and a compact quick-access toggle where appropriate (such as the account popover menu or unauthenticated shell). Persist the choice in \`localStorage\`, apply \`class="dark"\` and \`document.documentElement.style.colorScheme\` on first paint before hydration to avoid flash, and sync live with \`prefers-color-scheme\` and cross-tab \`storage\` events.
 
 Keep the design barebones, clear, and functional. Prioritize the core task over decorative elements.
 

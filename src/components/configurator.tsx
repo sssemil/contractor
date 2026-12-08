@@ -187,6 +187,18 @@ export function Configurator({ config, onChange, group, resolved, active, onHigh
       <SelectField label="Visual style" value={config.ui.style} onChange={(value) => updateUI('style', value)}><option value="minimal">Minimal & functional</option><option value="polished">Polished & considered</option></SelectField>
       <SelectField label="Navigation" value={config.ui.navigation} onChange={(value) => updateUI('navigation', value)}><option value="sidebar">Sidebar navigation</option><option value="top">Top navigation</option></SelectField>
       <SelectField label="Theme" value={config.ui.theme} onChange={(value) => updateUI('theme', value)}><option value="system">Follow system preference</option><option value="light">Light</option><option value="dark">Dark</option></SelectField>
+      <label className="option-row" htmlFor="option-theme-switcher">
+        <Checkbox
+          id="option-theme-switcher"
+          aria-label="Light / Dark / System switcher"
+          checked={config.ui.themeSwitcher}
+          onCheckedChange={(value) => updateUI('themeSwitcher', value === true)}
+        />
+        <span className="option-text">
+          <span className="option-label">Light / Dark / System switcher<span className="source-dot" style={{ background: sources.ui.color }} /></span>
+          <span className="option-description">Include a visual System / Light / Dark switcher in Preferences and quick-access menus.</span>
+        </span>
+      </label>
       <SelectField label="Primary color" value={config.ui.color} onChange={(value) => updateUI('color', value)}><option value="neutral">Neutral</option><option value="blue">Blue</option><option value="green">Green</option><option value="violet">Violet</option><option value="orange">Orange</option></SelectField>
       <div className="palette-preview" aria-hidden style={{ '--palette': { neutral: '#526176', blue: '#3157cf', green: '#28755c', violet: '#7c53a7', orange: '#aa5336' }[config.ui.color] } as React.CSSProperties}>
         <span /><span /><span /><span /><p>Your project’s accent</p>
