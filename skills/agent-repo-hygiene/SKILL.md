@@ -16,7 +16,8 @@ Every repository gets a concise root `AGENTS.md` with four sections and zero flu
 ## Code organization & commits
 
 - **Avoid god files**: split modules, route handlers, services, contracts, and UI pages by domain/route/feature once a file approaches ~300–400 lines (never accumulate 600–1000-line `mod.rs`, `application.rs`, `lib.rs`, or `settings.tsx` catch-alls).
-- **Commit incrementally as you go (`<750` LoC milestones)**: run `git commit` immediately after each green milestone (e.g., workspace scaffold, contracts + proofs, each service, gateway, UI screens, E2E/CI) instead of leaving thousands of LoC uncommitted until the end or retroactively slicing a monolithic diff.
+- **Gradual development & human-reviewable commits (`<750` LoC)**: develop in small, compiling, tested increments so a human can evaluate every commit one by one. Run `git commit` immediately after each small green slice (keep authored code under `<750` LoC per commit; commit lockfiles/dependency setup in dedicated `chore(deps)` commits). Scope parallel subagents to small reviewable slices (e.g., one contract crate, one service's domain+migrations, one UI screen) rather than a whole 3,000-line service or entire UI in one pass.
+- **No fake in-browser mock backends**: never build a parallel `localStorage`/in-memory mock backend inside `ui/src/` to run E2E tests. Run Playwright/browser E2E against the real local backend/gateway, mocking only external third-party providers (like Resend) at the server boundary.
 
 ## Work tracking & isolation
 

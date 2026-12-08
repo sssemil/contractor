@@ -164,7 +164,7 @@ const templates: Record<ModuleId, Template> = {
   git: {
     section: 'Working rules', title: 'Git repository',
     render: ({ config }) => paragraphs(
-      'If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Commit incrementally as you go—immediately after each green milestone (e.g., scaffold, contracts + proofs, each service, gateway, UI, E2E/CI)—targeting <750 LoC per commit; never wait until the end to dump an entire MVP into one commit or retroactively slice it. Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.',
+      'If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Develop gradually so a human can review every commit one by one: commit immediately after each small, green, self-contained slice (target <750 LoC of authored code per commit; put lockfiles and dependency setup in their own `chore(deps)` commits). Never write thousands of LoC across a whole service or UI before committing, and never retroactively slice a monolithic dump at the end. Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.',
       config.workflow.remote.trim()
         ? 'Use this repository remote: ' + valueOr(config.workflow.remote, '') + '. Inspect existing remotes before adding or changing one; do not overwrite a different remote without resolving the conflict.'
         : 'Leave the remote unset until a repository URL is supplied.',
@@ -181,7 +181,7 @@ const templates: Record<ModuleId, Template> = {
   },
   subagents: {
     section: 'Working rules', title: 'Parallel subagents',
-    render: () => 'Actively delegate independent, non-overlapping slices of work in parallel when safe (such as sibling crates/services, frontend vs. backend modules, migrations, tests, or research) instead of doing them sequentially, running up to N subagents concurrently where N is the host’s CPU core count (check via `nproc` or equivalent). Use your agent’s native subagent tool, or fall back to `delegate_task` if your harness does not expose a native subagent tool. Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.',
+    render: () => 'Actively delegate independent, non-overlapping slices of work in parallel when safe (such as sibling contract crates, individual service layers, individual UI screens, migrations, tests, or research) instead of doing them sequentially, running up to N subagents concurrently where N is the host’s CPU core count (check via `nproc` or equivalent). Keep each subagent’s slice small and human-reviewable (<750 LoC, not "build the entire UI" or an entire multi-thousand-line service in one shot) so each completed slice can be verified and committed one by one. Use your agent’s native subagent tool, or fall back to `delegate_task` if your harness does not expose a native subagent tool. Give each subagent disjoint file ownership and clear acceptance criteria, then integrate, verify, and commit each slice yourself.',
   },
   chromium: {
     section: 'Working rules', title: 'Persistent Chromium',
@@ -204,7 +204,7 @@ const templates: Record<ModuleId, Template> = {
   verification: {
     section: 'Acceptance requirements', title: 'Verification',
     render: ({ resolved }) => paragraphs(
-      'Run the project’s type checks, linting, relevant automated tests (including automated end-to-end or browser tests for core UI journeys, not only manual checks), and production build. Exercise the requested MVP journeys with safe data, including desktop/mobile layouts and loading, empty, error, and success states. Fix scoped defects and rerun affected checks. Report exactly which checks passed and any incomplete checks.',
+      'Run the project’s type checks, linting, relevant automated tests (including automated end-to-end/browser tests running against the real local backend/gateway—never ship a fake in-browser mock backend or `localStorage` DB in `ui/src/` to fake E2E; mock only external third-party providers like email at the server boundary), and production build. Exercise the requested MVP journeys with safe data, including desktop/mobile layouts and loading, empty, error, and success states. Fix scoped defects and rerun affected checks. Report exactly which checks passed and any incomplete checks.',
       resolved.active.has('kani')
         ? 'Include `cargo kani -p proofs` and the `unsafe`/`kani::assume` scope check outside `crates/proofs` in the verification run.'
         : '',

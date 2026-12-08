@@ -27,4 +27,5 @@ description: Rust Cloudflare Workers with workers-rs, D1, KV, Durable Objects, a
 - Define explicit `staging` and `production` environments in `wrangler.toml` with separate D1/KV bindings and custom domain route.
 - Store secrets via Wrangler secrets and ignored `.dev.vars` (provide `.dev.vars.example`).
 - Keep `[build]` CWD-independent (`cwd = "."`, `command = "worker-build --release"`) so both root-level `-c` invocations and crate-local `wrangler` commands work.
+- Smoke-test `wrangler dev` on a minimal `GET /api/health` gateway skeleton early (before wiring all downstream routes and bindings) and avoid holding heavy JS/Wasm handles across `.await` points unnecessarily.
 - Verify with `cargo check --target wasm32-unknown-unknown`, `worker-build --release`, `wrangler deploy --dry-run`, SQLite constraint tests on migrations, and local `wrangler dev`.

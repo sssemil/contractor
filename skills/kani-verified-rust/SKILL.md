@@ -25,9 +25,10 @@ Keep pure domain invariants isolated, dependency-free, and machine-verified with
 
 - Depends only on `app-core` (or `contracts-common` + `svc-*-contract` with default features).
 - Configure `[lints.rust] unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }`.
-- Write `#[kani::proof]` harnesses under `#[cfg(kani)]` using **symbolic `kani::any()` inputs** (not hardcoded test literals) covering:
-  - RBAC/authorization matrix (no privilege escalation, non-owners denied without role)
-  - Capability token construction bounds
+- Write `#[kani::proof]` harnesses under `#[cfg(kani)]` using **symbolic `kani::any()` inputs** (not hardcoded test literals) covering all applicable core invariants:
+  - RBAC/authorization matrix (no privilege escalation, non-owners denied, last-owner protection)
+  - Capability token construction, expiry at exact deadline, and audience separation
+  - Auth/OTP/session expiry and attempt-limit bounds (when auth is present)
   - Input validation / UTF-8 byte limits / ID format bounds
   - State machine transitions and event/idempotency invariants
 
