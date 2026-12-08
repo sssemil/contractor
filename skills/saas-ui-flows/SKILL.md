@@ -7,33 +7,52 @@ description: Battle-tested SaaS UI/UX flows for login/signup, onboarding, user p
 
 Reusable UX patterns distilled from production apps so every project starts with clean, cohesive flows instead of ad-hoc forms.
 
-## 1. Auth Canvas & Flows (`/login`, `/login/check-email`, `/login/complete`, `/password/*`)
+## 1. Auth Canvas & 3-Step Passwordless Flow (`/login`, `/login/check-email`, `/login/complete`, `/terms`, `/privacy`)
 
-- **Centered AuthPanel**: Full-viewport centered canvas (`grid place-items-center overflow-y-auto px-4 py-8`) with a single `max-w-[400px]` rounded card (`rounded-xl border px-6 py-8 sm:px-8 sm:py-9`).
-- **Header**: Centered brand lockup above a display `h1` (`tabIndex={-1}` for focus management) and muted 1-line subtitle.
-- **Form stack**: `flex-col gap-4`, clear `AuthDivider` (`or continue with`) between primary method and OAuth/alternate methods, and compact centered `AuthLegal` footer linking Terms & Privacy in a new tab.
-- **Session & redirect handling**:
-  - Auto-redirect already-signed-in users away from `/login` to validated relative `?return_to=` or app home.
-  - Preserve `?return_to=` across `/login` → `/login/check-email` → `/login/complete` (onboarding).
-  - Password fields always include an accessible show/hide toggle (`Eye`/`EyeOff`).
+Honor the recipe's `auth_flow_mode`:
+- **`unified_auto_create`** (default for passwordless B2C Email OTP + OAuth): single entry screen, no Sign in / Sign up tabs. Both Email 6-digit OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (`account_not_linked`).
+- **`separate_signin_signup`** (opt-in for B2B / invite-only): enforce strict `signin` vs `signup` intents; never auto-create accounts on `signin`.
+
+### Exact 3-step passwordless flow (`unified_auto_create`)
+- **Step 1 — Sign in / Continue (`max-w-[400px]` centered card):**
+  - Full-viewport centered canvas (`grid place-items-center overflow-y-auto px-4 py-8`) with a rounded card (`rounded-xl border px-6 py-8 sm:px-8 sm:py-9`).
+  - Centered brand lockup, concise display `h1` (`tabIndex={-1}` for focus management) + muted 1-line subtitle, Email input + full-width `Continue` button, `"or continue with"` divider, `Continue with Google` button (when enabled), and compact legal footer linking `/terms` and `/privacy` (opening in a new tab).
+  - No Sign in / Sign up tabs and no password field when passwordless.
+- **Step 2 — Check your email (OTP):**
+  - Masked recipient email, **6 individual single-digit input slots** (`inputMode="numeric"`, `autoComplete="one-time-code"`, supporting paste-all, auto-advance, and backspace navigation), `Verify` button, **30-second resend countdown**, and `Change email` back action.
+- **Step 3 — Finish setting up (first-time account onboarding):**
+  - Triggered automatically whenever `session.user.onboardingComplete === false` (after both Email OTP and Google OAuth, persisted across page reloads until completed).
+  - Prefills **Display name** from Google `profile` claims or the email local-part (left of `@`) — **never** a hardcoded generic placeholder like `"Learner"` or `"User"` — and optional **Username** (`@handle`, if enabled by the app), plus a required **"I agree to the Terms and Privacy Policy."** checkbox, `Continue` button, and a `Sign out` escape hatch.
+  - Backed by `POST /api/auth/complete-onboarding`, which validates input, persists `name`, `onboarding_complete = 1`, `terms_accepted_at`, `terms_version`, and `privacy_version`, and refreshes the session cache immediately.
+  - Always scaffold real `/terms` and `/privacy` routes so legal links never 404.
+- **Session & redirect handling:**
+  - Auto-redirect already-signed-in onboarded users away from `/login` to validated relative `?return_to=` or app home.
+  - Preserve `?return_to=` across Step 1 → Step 2 → Step 3.
+  - Password fields (when password auth is enabled) include an accessible show/hide toggle (`Eye`/`EyeOff`).
   - Rate-limit errors display exact remaining seconds (`Please wait Ns before trying again.`).
-  - Distinct `signin` vs `signup` intent; never silently create accounts from signin.
+  - Any UI component displaying `user.name` must fall back to the email local-part if empty — never a hardcoded generic label.
 
-## 2. App Shell & User/Org Pill Placement
+## 2. App Shell & Account Popover (`UserMenu` / `OrgMenu`)
 
-- **Default placement**:
-  - **Sidebar nav**: Anchor the user/workspace pill at the **bottom-left footer of the sidebar** (avatar + primary label + subtle secondary role/email + pending-invite badge).
-  - **Top nav**: Anchor the user/workspace pill at the **top-right of the header**.
-- **Popover menu (`OrgMenu`)**:
+- **Default placement:**
+  - **Sidebar nav**: Anchor the account/workspace trigger at the **bottom-left footer of the sidebar**: circular avatar (initial or chosen avatar), user's real display name (email local-part fallback), secondary line (email or active workspace), and chevron opening a popover menu.
+  - **Top nav**: Anchor the same trigger at the **top-right of the header**.
+- **Account popover menu:**
   - Portal-rendered, viewport-clamped popover with keyboard `Escape` + outside-click dismissal.
-  - **Multi-tenant workspace section** (when orgs/workspaces exist): active workspace header, Workspace Settings (owner/admin only), Members & Invites, and a **Switch workspace** submenu (add search filter automatically when >5 workspaces) + `+ Create workspace`.
-  - **Account section**: Account Settings, Invitations (with unread/pending count badge), Appearance/Theme toggle.
-  - **Footer**: Sign out (clears session, redirects to `/login`).
+  - **Header**: user's real display name + email.
+  - **Multi-tenant workspace section** (when orgs/workspaces exist): active workspace header, Workspace Settings (owner/admin only), Members & Invites, **Switch workspace** submenu (add search filter when >5 workspaces), and `+ Create workspace`.
+  - **Account items**: **Settings** (opens Account Settings modal), optional workspace/help/invitations/theme items.
+  - **Footer**: **Sign out** (destructive styling; clears session and redirects to `/login`).
 
-## 3. Dual-Pane Settings Modal (Overlay + Deep-Linkable)
+## 3. Dual-Pane Account & Workspace Settings Modal (Overlay + Deep-Linkable)
 
-- Open Account and Workspace Settings in a **dual-pane dialog** (left vertical nav with icon, label, active indicator, and optional badge; right scrollable content pane with section heading, `X` close button, and `Escape` dismissal) while also supporting direct URL navigation (`/account/*`, `/orgs/:slug/settings/*`).
-- **Account tabs**: Profile (avatar, name, email), Appearance (light/dark/system), Security (password, active sessions with device/OS label + IP + last-active + `"Sign out other sessions"`), Connections (OAuth), Invites, Danger zone (delete account).
+- Open Account (and optional Workspace) Settings in a **two-column dialog** (left vertical nav rail with icon, label, active indicator, and optional badge; right scrollable detail pane with section heading, `X` close button, and `Escape` dismissal) while also supporting direct URL navigation (`/account/*`, `/orgs/:slug/settings/*`).
+- **Account tab (standard boilerplate for every app with auth):**
+  - **Profile photo / avatar**: built-in deterministic geometric avatar picker modal (with `Shuffle` / `Cancel` / `Save`) and optional photo upload.
+  - **Name** (editable) and **Email** (displayed; **Username** `@handle` edit sub-modal when usernames are enabled).
+  - **Linked accounts**: displays connected OAuth providers (e.g., Google `Connected`) and connection state.
+  - **Sign-in & security sub-view**: lists enabled sign-in methods (Email code, OAuth, optional password) and **Active sessions** showing device/user-agent, IP/timestamp, and per-session **Revoke** action backed by `GET /api/auth/sessions` and `DELETE /api/auth/sessions/:id` (plus `"Sign out other sessions"`).
+  - Optional Appearance (light/dark/system), Invites, and Danger zone (delete account) sections.
 - **Workspace tabs** (multi-tenant): General (name, slug, avatar), Members & Invites (role select `owner`/`admin`/`member`, pending invites, revoke/resend, shareable `/invite/:id` link, Leave workspace), API Keys / Integrations (show secret once on create, list prefix/last-used, revoke), Danger zone (transfer ownership, delete workspace).
 - **Owner & leaving guards in UI**:
   - If the current user is the sole `owner`, disable `"Leave workspace"` with an inline explanation (`"Transfer ownership or delete this workspace before leaving."`) and direct links to both actions.

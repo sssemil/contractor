@@ -51,6 +51,7 @@ export function createPreset(id: PresetId): RecipeConfig {
     const micro = id === 'kani-cf-services';
     config.backend = 'rust';
     config.rustArchitecture = micro ? 'microservices' : 'monolith';
+    config.emailProvider = 'cloudflare_email_service';
     config.deployment.target = 'workers';
     config.deployment.cloudflareDns = true;
     config.selected = ['database', 'emailCode', 'kani', 'git', 'worktrees', 'runtime', 'subagents', 'cleanup', 'verification'];
@@ -81,6 +82,8 @@ export function matchingPreset(config: RecipeConfig): PresetId | undefined {
   const signature = (recipe: RecipeConfig) => JSON.stringify([
     recipe.backend,
     recipe.backend === 'rust' ? recipe.rustArchitecture : 'monolith',
+    recipe.authFlowMode,
+    recipe.emailProvider,
     [...recipe.selected].sort(),
     recipe.deployment.target, recipe.deployment.vpsProvider, recipe.deployment.cloudflareDns,
     recipe.ui.style, recipe.ui.navigation, recipe.ui.theme, recipe.ui.color,

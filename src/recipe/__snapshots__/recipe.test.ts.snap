@@ -46,7 +46,7 @@ Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it nev
 
 ### Email delivery
 
-Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as hello@example\\.com. Verify the sender domain and document its DNS requirements.
+Use Cloudflare Email Service natively via \`[[send_email]] name = "EMAIL"\` and \`EMAIL_FROM\` set to hello@example\\.com in \`wrangler.toml\` (with optional Resend fallback when \`RESEND_API_KEY\` is configured). In the Workers \`send_email\` payload, pass \`to: ["user@example.com"]\` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.
 
 Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
 
@@ -62,11 +62,15 @@ Use Cloudflare DNS for notes\\.example\\.com. Configure the Worker custom domain
 
 ### Authentication foundation
 
-Implement modular Rust-native auth in \`crates/app\` (mounted by \`crates/api\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (D1 owns \`users\`/\`sessions\`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory \`MemoryStore\` in \`crates/app\` for fast native \`cargo test -p app-core -p app\` runs), using Web Crypto and \`workers-rs\`. Enforce authentication on protected routes with a typed \`AuthSession\` guard and gate mutations through \`app-core\` capability tokens. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+Implement modular Rust-native auth in \`crates/app\` (mounted by \`crates/api\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (D1 owns \`users\`/\`sessions\`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory \`MemoryStore\` in \`crates/app\` for fast native \`cargo test -p app-core -p app\` runs), using Web Crypto and \`workers-rs\`. Enforce authentication on protected routes with a typed \`AuthSession\` guard and gate mutations through \`app-core\` capability tokens. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.
+
+Use \`auth_flow_mode: unified_auto_create\` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (\`account_not_linked\`). After first-time sign-in whenever \`session.user.onboardingComplete === false\`, route to the onboarding step backed by \`POST /api/auth/complete-onboarding\` (persisting display name, optional \`@handle\`, \`onboarding_complete = 1\`, \`terms_accepted_at\`, \`terms_version\`, and \`privacy_version\`, and refreshing the session cache) and scaffold real \`/terms\` and \`/privacy\` routes.
+
+Never hardcode generic placeholder display names (such as \`"Learner"\` or \`"User"\`): derive initial display names from OAuth \`profile\` claims or the email local-part (left of \`@\`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via \`GET /api/auth/sessions\` and \`DELETE /api/auth/sessions/:id\`).
 
 ### Email code
 
-Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Durable Objects for atomic consumption and rate limits). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+Implement a passwordless 6-digit email code flow behind auth traits with short-lived, single-use tokens (Durable Objects for atomic consumption and rate limits). Use the unified single-screen passwordless flow (\`unified_auto_create\`): verifying the 6-digit code creates a verified account on first login (deriving initial display name from the email local-part) or signs into the existing account on return. Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
 
 ## UI / UX
 
@@ -216,7 +220,7 @@ Keep \`crates/contracts-common\` (tiny cross-cutting primitives only: IDs, roles
 
 ### Email delivery
 
-Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as hello@example\\.com. Verify the sender domain and document its DNS requirements.
+Use Cloudflare Email Service natively via \`[[send_email]] name = "EMAIL"\` and \`EMAIL_FROM\` set to hello@example\\.com in \`wrangler.toml\` (with optional Resend fallback when \`RESEND_API_KEY\` is configured). In the Workers \`send_email\` payload, pass \`to: ["user@example.com"]\` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.
 
 Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
 
@@ -232,11 +236,15 @@ Use Cloudflare DNS for notes\\.example\\.com. Configure the Worker custom domain
 
 ### Authentication foundation
 
-Implement modular Rust-native auth in dedicated \`crates/svc-auth\` (mounted externally via \`crates/gateway\` under \`/api/auth/*\` over Service Bindings) behind \`AuthStore\` and \`TokenStore\` traits (D1 owns \`users\`/\`sessions\`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory \`MemoryStore\` for fast native \`cargo test\` runs), using Web Crypto and \`workers-rs\`. Enforce authentication at \`crates/gateway\` with a typed \`AuthSession\` guard and propagate verified \`contracts\` capability claims to downstream \`svc-*\` Workers. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+Implement modular Rust-native auth in dedicated \`crates/svc-auth\` (mounted externally via \`crates/gateway\` under \`/api/auth/*\` over Service Bindings) behind \`AuthStore\` and \`TokenStore\` traits (D1 owns \`users\`/\`sessions\`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory \`MemoryStore\` for fast native \`cargo test\` runs), using Web Crypto and \`workers-rs\`. Enforce authentication at \`crates/gateway\` with a typed \`AuthSession\` guard and propagate verified \`contracts\` capability claims to downstream \`svc-*\` Workers. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.
+
+Use \`auth_flow_mode: unified_auto_create\` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (\`account_not_linked\`). After first-time sign-in whenever \`session.user.onboardingComplete === false\`, route to the onboarding step backed by \`POST /api/auth/complete-onboarding\` (persisting display name, optional \`@handle\`, \`onboarding_complete = 1\`, \`terms_accepted_at\`, \`terms_version\`, and \`privacy_version\`, and refreshing the session cache) and scaffold real \`/terms\` and \`/privacy\` routes.
+
+Never hardcode generic placeholder display names (such as \`"Learner"\` or \`"User"\`): derive initial display names from OAuth \`profile\` claims or the email local-part (left of \`@\`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via \`GET /api/auth/sessions\` and \`DELETE /api/auth/sessions/:id\`).
 
 ### Email code
 
-Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Durable Objects for atomic consumption and rate limits). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+Implement a passwordless 6-digit email code flow behind auth traits with short-lived, single-use tokens (Durable Objects for atomic consumption and rate limits). Use the unified single-screen passwordless flow (\`unified_auto_create\`): verifying the 6-digit code creates a verified account on first login (deriving initial display name from the email local-part) or signs into the existing account on return. Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
 
 ## UI / UX
 
@@ -414,11 +422,15 @@ Use Cloudflare DNS for notes\\.example\\.com. Point the required records to [ser
 
 ### Authentication foundation
 
-Implement modular Rust-native auth in \`crates/app\` (mounted by \`crates/api\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (backed by Postgres app-owned \`users\`/\`sessions\`/\`verifications\` tables, Redis for ephemeral tokens and rate limits, and an in-memory \`MemoryStore\` in \`crates/app\` for fast \`cargo test -p app-core -p app\` runs). Enforce authentication on protected routes with a typed \`AuthSession\` extractor and gate mutations through \`app-core\` capability tokens. Configure signing secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+Implement modular Rust-native auth in \`crates/app\` (mounted by \`crates/api\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (backed by Postgres app-owned \`users\`/\`sessions\`/\`verifications\` tables, Redis for ephemeral tokens and rate limits, and an in-memory \`MemoryStore\` in \`crates/app\` for fast \`cargo test -p app-core -p app\` runs). Enforce authentication on protected routes with a typed \`AuthSession\` extractor and gate mutations through \`app-core\` capability tokens. Configure signing secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.
+
+Use \`auth_flow_mode: unified_auto_create\` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (\`account_not_linked\`). After first-time sign-in whenever \`session.user.onboardingComplete === false\`, route to the onboarding step backed by \`POST /api/auth/complete-onboarding\` (persisting display name, optional \`@handle\`, \`onboarding_complete = 1\`, \`terms_accepted_at\`, \`terms_version\`, and \`privacy_version\`, and refreshing the session cache) and scaffold real \`/terms\` and \`/privacy\` routes.
+
+Never hardcode generic placeholder display names (such as \`"Learner"\` or \`"User"\`): derive initial display names from OAuth \`profile\` claims or the email local-part (left of \`@\`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via \`GET /api/auth/sessions\` and \`DELETE /api/auth/sessions/:id\`).
 
 ### Email code
 
-Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Redis \`GETDEL\` or atomic Lua compare-and-delete). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+Implement a passwordless 6-digit email code flow behind auth traits with short-lived, single-use tokens (Redis \`GETDEL\` or atomic Lua compare-and-delete). Use the unified single-screen passwordless flow (\`unified_auto_create\`): verifying the 6-digit code creates a verified account on first login (deriving initial display name from the email local-part) or signs into the existing account on return. Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
 
 ## UI / UX
 
@@ -594,11 +606,15 @@ Use Cloudflare DNS for notes\\.example\\.com. Point the required records to [ser
 
 ### Authentication foundation
 
-Implement modular Rust-native auth in dedicated \`crates/svc-auth\` (exposed externally via \`crates/gateway\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (backed by \`svc-auth\`’s own Postgres \`users\`/\`sessions\`/\`verifications\` tables, Redis for ephemeral tokens and rate limits, and an in-memory \`MemoryStore\` for fast \`cargo test\` runs). Enforce authentication at \`crates/gateway\` with a typed \`AuthSession\` extractor and propagate verified \`contracts\` capability claims to downstream \`svc-*\` services. Configure signing secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.
+Implement modular Rust-native auth in dedicated \`crates/svc-auth\` (exposed externally via \`crates/gateway\` under \`/api/auth/*\`) behind \`AuthStore\` and \`TokenStore\` traits (backed by \`svc-auth\`’s own Postgres \`users\`/\`sessions\`/\`verifications\` tables, Redis for ephemeral tokens and rate limits, and an in-memory \`MemoryStore\` for fast \`cargo test\` runs). Enforce authentication at \`crates/gateway\` with a typed \`AuthSession\` extractor and propagate verified \`contracts\` capability claims to downstream \`svc-*\` services. Configure signing secrets, base URL, trusted origins, and secure \`HttpOnly\`/\`SameSite\` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.
+
+Use \`auth_flow_mode: unified_auto_create\` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (\`account_not_linked\`). After first-time sign-in whenever \`session.user.onboardingComplete === false\`, route to the onboarding step backed by \`POST /api/auth/complete-onboarding\` (persisting display name, optional \`@handle\`, \`onboarding_complete = 1\`, \`terms_accepted_at\`, \`terms_version\`, and \`privacy_version\`, and refreshing the session cache) and scaffold real \`/terms\` and \`/privacy\` routes.
+
+Never hardcode generic placeholder display names (such as \`"Learner"\` or \`"User"\`): derive initial display names from OAuth \`profile\` claims or the email local-part (left of \`@\`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via \`GET /api/auth/sessions\` and \`DELETE /api/auth/sessions/:id\`).
 
 ### Email code
 
-Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (Redis \`GETDEL\` or atomic Lua compare-and-delete). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
+Implement a passwordless 6-digit email code flow behind auth traits with short-lived, single-use tokens (Redis \`GETDEL\` or atomic Lua compare-and-delete). Use the unified single-screen passwordless flow (\`unified_auto_create\`): verifying the 6-digit code creates a verified account on first login (deriving initial display name from the email local-part) or signs into the existing account on return. Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.
 
 ## UI / UX
 
@@ -838,7 +854,11 @@ Use Cloudflare DNS for notes\\.example\\.com. Point the required records to [ser
 
 ### Authentication foundation
 
-Use Better Auth with its Drizzle adapter and Postgres. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Keep signin and signup intent clear and preserve the intended post-login destination.
+Use Better Auth with its Drizzle adapter and Postgres. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Preserve the intended post-login destination.
+
+Use \`auth_flow_mode: unified_auto_create\` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (\`account_not_linked\`). After first-time sign-in whenever \`session.user.onboardingComplete === false\`, route to the onboarding step backed by \`POST /api/auth/complete-onboarding\` (persisting display name, optional \`@handle\`, \`onboarding_complete = 1\`, \`terms_accepted_at\`, \`terms_version\`, and \`privacy_version\`, and refreshing the session cache) and scaffold real \`/terms\` and \`/privacy\` routes.
+
+Never hardcode generic placeholder display names (such as \`"Learner"\` or \`"User"\`): derive initial display names from OAuth \`profile\` claims or the email local-part (left of \`@\`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via \`GET /api/auth/sessions\` and \`DELETE /api/auth/sessions/:id\`).
 
 ### Email and password
 
@@ -846,13 +866,13 @@ Provide distinct signup and signin flows, email verification and resend, forgot-
 
 ### Email code
 
-Use the Better Auth email OTP flow with short-lived, single-use codes. Distinguish signing in from creating an account; do not silently create an account from the signin-only journey. Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.
+Use the Better Auth email OTP flow with short-lived, single-use 6-digit codes. Use the unified single-screen passwordless flow (\`unified_auto_create\`): verifying the 6-digit code creates a verified account on first login (deriving initial display name from the email local-part) or signs into the existing account on return. Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.
 
 ### Google login
 
-Add Google signin and signup through Better Auth. Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.
+Add Google OAuth through Better Auth, requesting \`scope=openid email profile\` and extracting the user’s \`name\` (and optional avatar URL) from Google claims—falling back to the email local-part if \`name\` is omitted, never a hardcoded placeholder. Under \`unified_auto_create\`, first-time Google login creates a verified account (then enters onboarding when \`onboardingComplete === false\`) and returning Google login signs into the existing account. Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.
 
-Handle canceled consent and provider errors, and apply explicit account-linking rules to avoid merging unrelated identities.
+Handle canceled consent and provider errors, and block unlinked cross-provider email collisions (\`account_not_linked\`) instead of merging unrelated identities.
 
 Use the selected persistent Chromium session for Google Console and consent setup. The user completes password and MFA prompts directly in that browser.
 
@@ -976,7 +996,11 @@ Use Cloudflare DNS for notes\\.example\\.com. Configure the Worker custom domain
 
 ### Authentication foundation
 
-Use Better Auth with its Drizzle adapter and D1. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Keep signin and signup intent clear and preserve the intended post-login destination.
+Use Better Auth with its Drizzle adapter and D1. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Preserve the intended post-login destination.
+
+Use \`auth_flow_mode: unified_auto_create\` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (\`account_not_linked\`). After first-time sign-in whenever \`session.user.onboardingComplete === false\`, route to the onboarding step backed by \`POST /api/auth/complete-onboarding\` (persisting display name, optional \`@handle\`, \`onboarding_complete = 1\`, \`terms_accepted_at\`, \`terms_version\`, and \`privacy_version\`, and refreshing the session cache) and scaffold real \`/terms\` and \`/privacy\` routes.
+
+Never hardcode generic placeholder display names (such as \`"Learner"\` or \`"User"\`): derive initial display names from OAuth \`profile\` claims or the email local-part (left of \`@\`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via \`GET /api/auth/sessions\` and \`DELETE /api/auth/sessions/:id\`).
 
 ### Email and password
 
@@ -984,13 +1008,13 @@ Provide distinct signup and signin flows, email verification and resend, forgot-
 
 ### Email code
 
-Use the Better Auth email OTP flow with short-lived, single-use codes. Distinguish signing in from creating an account; do not silently create an account from the signin-only journey. Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.
+Use the Better Auth email OTP flow with short-lived, single-use 6-digit codes. Use the unified single-screen passwordless flow (\`unified_auto_create\`): verifying the 6-digit code creates a verified account on first login (deriving initial display name from the email local-part) or signs into the existing account on return. Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.
 
 ### Google login
 
-Add Google signin and signup through Better Auth. Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.
+Add Google OAuth through Better Auth, requesting \`scope=openid email profile\` and extracting the user’s \`name\` (and optional avatar URL) from Google claims—falling back to the email local-part if \`name\` is omitted, never a hardcoded placeholder. Under \`unified_auto_create\`, first-time Google login creates a verified account (then enters onboarding when \`onboardingComplete === false\`) and returning Google login signs into the existing account. Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.
 
-Handle canceled consent and provider errors, and apply explicit account-linking rules to avoid merging unrelated identities.
+Handle canceled consent and provider errors, and block unlinked cross-provider email collisions (\`account_not_linked\`) instead of merging unrelated identities.
 
 Have the user complete provider authentication and MFA in their own browser when needed.
 

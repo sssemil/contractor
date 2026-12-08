@@ -97,31 +97,51 @@ const templates: Record<ModuleId, Template> = {
   auth: {
     section: 'Authentication', title: 'Authentication foundation',
     render: ({ config, resolved }) => {
+      const flowRule = config.authFlowMode === 'unified_auto_create'
+        ? 'Use `auth_flow_mode: unified_auto_create` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (`account_not_linked`). After first-time sign-in whenever `session.user.onboardingComplete === false`, route to the onboarding step backed by `POST /api/auth/complete-onboarding` (persisting display name, optional `@handle`, `onboarding_complete = 1`, `terms_accepted_at`, `terms_version`, and `privacy_version`, and refreshing the session cache) and scaffold real `/terms` and `/privacy` routes.'
+        : 'Use `auth_flow_mode: separate_signin_signup`: enforce strict `signin` vs `signup` intents (never auto-creating accounts on `signin`) and block unlinked cross-provider email collisions (`account_not_linked`).';
+      const displayNameAndShell = 'Never hardcode generic placeholder display names (such as `"Learner"` or `"User"`): derive initial display names from OAuth `profile` claims or the email local-part (left of `@`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via `GET /api/auth/sessions` and `DELETE /api/auth/sessions/:id`).';
       if (config.backend === 'rust') {
         const micro = config.rustArchitecture === 'microservices';
         if (config.deployment.target === 'workers') {
-          return micro
-            ? 'Implement modular Rust-native auth in dedicated `crates/svc-auth` (mounted externally via `crates/gateway` under `/api/auth/*` over Service Bindings) behind `AuthStore` and `TokenStore` traits (D1 owns `users`/`sessions`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory `MemoryStore` for fast native `cargo test` runs), using Web Crypto and `workers-rs`. Enforce authentication at `crates/gateway` with a typed `AuthSession` guard and propagate verified `contracts` capability claims to downstream `svc-*` Workers. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.'
-            : 'Implement modular Rust-native auth in `crates/app` (mounted by `crates/api` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (D1 owns `users`/`sessions`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory `MemoryStore` in `crates/app` for fast native `cargo test -p app-core -p app` runs), using Web Crypto and `workers-rs`. Enforce authentication on protected routes with a typed `AuthSession` guard and gate mutations through `app-core` capability tokens. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.';
+          return paragraphs(
+            micro
+              ? 'Implement modular Rust-native auth in dedicated `crates/svc-auth` (mounted externally via `crates/gateway` under `/api/auth/*` over Service Bindings) behind `AuthStore` and `TokenStore` traits (D1 owns `users`/`sessions`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory `MemoryStore` for fast native `cargo test` runs), using Web Crypto and `workers-rs`. Enforce authentication at `crates/gateway` with a typed `AuthSession` guard and propagate verified `contracts` capability claims to downstream `svc-*` Workers. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.'
+              : 'Implement modular Rust-native auth in `crates/app` (mounted by `crates/api` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (D1 owns `users`/`sessions`; KV with TTL caches sessions; Durable Objects are authoritative for atomic single-use verification tokens and rate limits; plus an in-memory `MemoryStore` in `crates/app` for fast native `cargo test -p app-core -p app` runs), using Web Crypto and `workers-rs`. Enforce authentication on protected routes with a typed `AuthSession` guard and gate mutations through `app-core` capability tokens. Configure signing secrets via Wrangler secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.',
+            flowRule,
+            displayNameAndShell,
+          );
         }
-        return micro
-          ? 'Implement modular Rust-native auth in dedicated `crates/svc-auth` (exposed externally via `crates/gateway` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (backed by `svc-auth`’s own Postgres `users`/`sessions`/`verifications` tables' +
-            (resolved.active.has('redis') ? ', Redis for ephemeral tokens and rate limits' : '') +
-            ', and an in-memory `MemoryStore` for fast `cargo test` runs). Enforce authentication at `crates/gateway` with a typed `AuthSession` extractor and propagate verified `contracts` capability claims to downstream `svc-*` services. Configure signing secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.'
-          : 'Implement modular Rust-native auth in `crates/app` (mounted by `crates/api` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (backed by Postgres app-owned `users`/`sessions`/`verifications` tables' +
-            (resolved.active.has('redis') ? ', Redis for ephemeral tokens and rate limits' : '') +
-            ', and an in-memory `MemoryStore` in `crates/app` for fast `cargo test -p app-core -p app` runs). Enforce authentication on protected routes with a typed `AuthSession` extractor and gate mutations through `app-core` capability tokens. Configure signing secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, clear signin/signup intent, and post-login redirect preservation.';
+        return paragraphs(
+          micro
+            ? 'Implement modular Rust-native auth in dedicated `crates/svc-auth` (exposed externally via `crates/gateway` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (backed by `svc-auth`’s own Postgres `users`/`sessions`/`verifications` tables' +
+              (resolved.active.has('redis') ? ', Redis for ephemeral tokens and rate limits' : '') +
+              ', and an in-memory `MemoryStore` for fast `cargo test` runs). Enforce authentication at `crates/gateway` with a typed `AuthSession` extractor and propagate verified `contracts` capability claims to downstream `svc-*` services. Configure signing secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.'
+            : 'Implement modular Rust-native auth in `crates/app` (mounted by `crates/api` under `/api/auth/*`) behind `AuthStore` and `TokenStore` traits (backed by Postgres app-owned `users`/`sessions`/`verifications` tables' +
+              (resolved.active.has('redis') ? ', Redis for ephemeral tokens and rate limits' : '') +
+              ', and an in-memory `MemoryStore` in `crates/app` for fast `cargo test -p app-core -p app` runs). Enforce authentication on protected routes with a typed `AuthSession` extractor and gate mutations through `app-core` capability tokens. Configure signing secrets, base URL, trusted origins, and secure `HttpOnly`/`SameSite` session cookies per environment. Enable only selected login methods; provide session-aware navigation, signout, protected routes, and post-login redirect preservation.',
+          flowRule,
+          displayNameAndShell,
+        );
       }
-      return 'Use Better Auth with its Drizzle adapter and ' +
-        (config.deployment.target === 'workers' ? 'D1' : 'Postgres') +
-        '. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Keep signin and signup intent clear and preserve the intended post-login destination.';
+      return paragraphs(
+        'Use Better Auth with its Drizzle adapter and ' +
+          (config.deployment.target === 'workers' ? 'D1' : 'Postgres') +
+          '. Configure BETTER_AUTH_SECRET, the application base URL, trusted origins, and secure session cookies per environment. Enable only the selected login methods. Provide session-aware navigation, signout, protected routes, and appropriate server-side authorization. Preserve the intended post-login destination.',
+        flowRule,
+        displayNameAndShell,
+      );
     },
   },
   email: {
     section: 'Infrastructure', title: 'Email delivery',
     render: ({ config }) => paragraphs(
-      'Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as ' +
-        valueOr(config.emailFrom, '<verified sender address>') + '. Verify the sender domain and document its DNS requirements.',
+      config.emailProvider === 'cloudflare_email_service'
+        ? 'Use Cloudflare Email Service natively via `[[send_email]] name = "EMAIL"` and `EMAIL_FROM` set to ' +
+          valueOr(config.emailFrom, '<verified sender address>') +
+          ' in `wrangler.toml` (with optional Resend fallback when `RESEND_API_KEY` is configured). In the Workers `send_email` payload, pass `to: ["user@example.com"]` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.'
+        : 'Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as ' +
+          valueOr(config.emailFrom, '<verified sender address>') + '. Verify the sender domain and document its DNS requirements.',
       'Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.',
     ),
   },
@@ -138,24 +158,30 @@ const templates: Record<ModuleId, Template> = {
   emailCode: {
     section: 'Authentication', title: 'Email code',
     render: ({ config, resolved }) => {
+      const intentRule = config.authFlowMode === 'unified_auto_create'
+        ? 'Use the unified single-screen passwordless flow (`unified_auto_create`): verifying the 6-digit code creates a verified account on first login (deriving initial display name from the email local-part) or signs into the existing account on return.'
+        : 'Separate signin from signup (`separate_signin_signup`): never auto-create accounts on signin.';
       if (config.backend === 'rust') {
-        return 'Implement a passwordless email code or magic-link flow behind auth traits with short-lived, single-use tokens (' +
+        return 'Implement a passwordless 6-digit email code flow behind auth traits with short-lived, single-use tokens (' +
           (config.deployment.target === 'workers'
             ? 'Durable Objects for atomic consumption and rate limits'
             : resolved.active.has('redis') ? 'Redis `GETDEL` or atomic Lua compare-and-delete' : 'transactional Postgres') +
-          '). Separate signin from signup (never auto-create accounts on signin). Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.';
+          '). ' + intentRule + ' Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states, rate-limit requests and verifications, and return to the intended destination.';
       }
-      return 'Use the Better Auth email OTP flow with short-lived, single-use codes. Distinguish signing in from creating an account; do not silently create an account from the signin-only journey. Provide email entry, code entry, resend cooldown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.';
+      return 'Use the Better Auth email OTP flow with short-lived, single-use 6-digit codes. ' + intentRule + ' Provide email entry, 6 individual single-digit code slots (paste-all, auto-advance, backspace), 30-second resend countdown, expiration, invalid-code, and retry states. Rate-limit code requests and verification attempts. After verification, continue to the intended destination.';
     },
   },
   google: {
     section: 'Authentication', title: 'Google login',
     render: ({ config, resolved }) => paragraphs(
       (config.backend === 'rust'
-        ? 'Add Rust-native Google OAuth 2.0 signin and signup behind clean trait boundaries (with PKCE and state validation).'
-        : 'Add Google signin and signup through Better Auth.') +
+        ? 'Add Rust-native Google OAuth 2.0 behind clean trait boundaries (with PKCE and state validation), requesting `scope=openid email profile` and extracting the user’s `name` (and optional avatar URL) from Google claims—falling back to the email local-part if `name` is omitted, never a hardcoded placeholder.'
+        : 'Add Google OAuth through Better Auth, requesting `scope=openid email profile` and extracting the user’s `name` (and optional avatar URL) from Google claims—falling back to the email local-part if `name` is omitted, never a hardcoded placeholder.') +
+        (config.authFlowMode === 'unified_auto_create'
+          ? ' Under `unified_auto_create`, first-time Google login creates a verified account (then enters onboarding when `onboardingComplete === false`) and returning Google login signs into the existing account.'
+          : ' Under `separate_signin_signup`, enforce distinct signin vs signup intent.') +
         ' Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.',
-      'Handle canceled consent and provider errors, and apply explicit account-linking rules to avoid merging unrelated identities.',
+      'Handle canceled consent and provider errors, and block unlinked cross-provider email collisions (`account_not_linked`) instead of merging unrelated identities.',
       resolved.active.has('chromium')
         ? 'Use the selected persistent Chromium session for Google Console and consent setup. The user completes password and MFA prompts directly in that browser.'
         : 'Have the user complete provider authentication and MFA in their own browser when needed.',

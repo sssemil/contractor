@@ -21,8 +21,9 @@ description: Rust Cloudflare Workers with workers-rs, D1, KV, Durable Objects, a
 - **KV (with TTL)**: Session cache and non-atomic ephemeral lookups only (KV is eventually consistent across PoPs).
 - **Durable Objects**: Authoritative for **atomic single-use verification tokens** (consume + attempt tracking) and **atomic rate-limit counters**. Use SQLite-backed DOs (`new_sqlite_classes`).
 
-## Static Assets & Wrangler config
+## Email Service (`[[send_email]]`) & Static Assets
 
+- **Cloudflare Email Service** (default on `kani-cf*` presets, with optional Resend fallback): bind `[[send_email]] name = "EMAIL"` and `EMAIL_FROM` in `svc-auth/wrangler.toml` (or `crates/api/wrangler.toml`). Pass `to: ["user@example.com"]` as a **string array** in the Workers `send_email` payload (recipient objects require a display name). Include **Cloudflare Dashboard → Compute → Email Service → Email Sending → Onboard Domain** in the deployment checklist.
 - Serve the built `ui/dist` via `[assets]` with `not_found_handling = "single-page-application"` and `run_worker_first = ["/api/*"]`.
 - Define explicit `staging` and `production` environments in `wrangler.toml` with separate D1/KV bindings and custom domain route.
 - Store secrets via Wrangler secrets and ignored `.dev.vars` (provide `.dev.vars.example`).
