@@ -18,7 +18,7 @@ Keep pure domain invariants isolated, dependency-free, and machine-verified with
 
 1. `#![forbid(unsafe_code)]` at the crate root of `app-core` / `contracts-common` / `svc-*-contract`.
 2. Zero runtime/I/O dependencies in `app-core` (and `default = []` in `contracts-common` and `svc-*-contract`).
-3. Pure functions over primitives, slices, and small value types for domain validation, RBAC/authz, state transitions, and idempotency.
+3. **Kani-friendly fixed-size `Copy` primitives**: model verified IDs, tokens, scopes, and small bounded collections with fixed-size `Copy` types (`[u8; N]`, enums, bounded arrays, slices) rather than heap `String`/`Vec` equality or complex iterators. Heap `String` equality causes CBMC to stall or time out; fixed-size `Copy` types keep proofs fast (seconds) and tractable.
 4. **Unforgeable capability tokens**: define private-field structs (e.g., `WorkspaceGrant`, `SessionGrant`, `IdentityCapability`) constructible only by checked `authorize(...)` / `verified_email(...)` functions. Every state-mutating method in `app`/`api`/`svc-*` must take a capability token parameter.
 
 ## Proofs crate (`crates/proofs`)

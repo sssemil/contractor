@@ -13,6 +13,11 @@ Every repository gets a concise root `AGENTS.md` with four sections and zero flu
 3. **Feature change order**: exact dependency order (e.g. `core -> proofs -> app -> api -> ui` or `contracts -> proofs -> svc-* -> gateway -> ui`).
 4. **Copy-paste verification commands**: exact fmt, clippy, test, proof-scope, UI build, and target build/dry-run commands.
 
+## Code organization & commits
+
+- **Avoid god files**: split modules, route handlers, services, contracts, and UI pages by domain/route/feature once a file approaches ~300–400 lines (never accumulate 600–1000-line `mod.rs`, `application.rs`, `lib.rs`, or `settings.tsx` catch-alls).
+- **Commit frequently in `<750` LoC milestones**: make small, logical, reviewable commits (e.g., workspace scaffold, contracts + proofs, each service, gateway, UI screens, E2E/CI) instead of dumping an entire MVP into one giant commit.
+
 ## Work tracking & isolation
 
 - Track work in local Markdown files under `tasks/` with stable ID, title, status, acceptance criteria, and progress notes (awaiting review is not Done).
@@ -22,5 +27,6 @@ Every repository gets a concise root `AGENTS.md` with four sections and zero flu
 ## Pre-delivery cleanup
 
 - Review every touched file and the final diff before delivery.
-- Remove stray probe files, dead code, unnecessary comments, casts, and duplication.
+- Remove stray probe files, debug logs (`.kani-*.log`, `.vite-dev.log`, `.wrangler-dev.log`), dead code, unnecessary comments, casts, and duplication.
+- Stop temporary background dev servers you started unless the user asked to leave them running.
 - Report every verification check honestly; mark missing host tools (e.g. `cargo-kani`) as skipped, never passed.

@@ -28,4 +28,7 @@ crates/
 4. **Sync RPC + Async Events**:
    - **Cloudflare**: Private Service Bindings for synchronous calls; Cloudflare Queues for async domain events with idempotent consumers (dedupe table keyed by event ID). Multi-Worker local dev runs `wrangler dev -c crates/gateway/wrangler.toml -c crates/svc-*/wrangler.toml --persist-to .wrangler/state` (gateway first).
    - **VPS**: Typed internal HTTP/gRPC for synchronous calls; NATS JetStream with a transactional outbox and idempotent consumers (`processed_events` table). Ensure NATS connection has a bounded startup timeout so services stay healthy and retain outbox rows when NATS is temporarily unreachable.
-5. **Internal service structure**: Organize every `svc-*` into `domain/application/adapters/infra` with a `MemoryStore` adapter so `cargo test --workspace` exercises every service natively.
+5. **Internal service structure & file hygiene**:
+   - Organize every `svc-*` into `domain/application/adapters/infra` with a `MemoryStore` adapter so `cargo test --workspace` exercises every service natively.
+   - Use a tiny shared `crates/worker-kit` (Cloudflare) or `crates/http-kit` (VPS) crate to deduplicate HTTP/JSON/error/traceparent/capability middleware across `gateway` and `svc-*`.
+   - Avoid god files: split `crates/gateway/src/routes/` by domain (`auth.rs`, `workspaces.rs`, etc.), split each `crates/svc-*-contract/src/` into `types.rs`, `rules.rs`, `rpc.rs`, `error.rs`, and split large `application` modules by use-case group.
