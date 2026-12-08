@@ -10,7 +10,7 @@ describe('starting points', () => {
     const active = resolveRecipe(config).active;
     expect(matchingPreset(config)).toBe('web');
     expect(config.deployment.target).toBe('local');
-    for (const id of ['database', 'redis', 'password', 'emailCode', 'google', 'docker', 'git', 'chromium', 'tailnet', 'cleanup', 'verification', 'demo', 'wrapup'] as const) {
+    for (const id of ['database', 'redis', 'password', 'emailCode', 'google', 'docker', 'git', 'subagents', 'chromium', 'tailnet', 'cleanup', 'verification', 'demo', 'wrapup'] as const) {
       expect(active.has(id)).toBe(true);
     }
     expect(resolveRecipe(config).dns).toBe(true);

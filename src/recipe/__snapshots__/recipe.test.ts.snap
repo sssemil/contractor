@@ -98,6 +98,10 @@ Work on a dedicated branch in a separate worktree for the local Markdown ticket.
 
 Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
 
+### Parallel subagents
+
+Use subagents to parallelize independent, non-overlapping work when safe (such as sibling crates, frontend/backend modules, migrations, tests, or research), running up to N subagents concurrently where N is the host’s CPU core count (check via \`nproc\` or equivalent). Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.
+
 ### Code cleanup
 
 Before delivery, review every touched file and the final diff. Remove unnecessary generated comments, defensive checks, casts, abstractions, and duplication. Follow surrounding conventions and keep the implementation proportional to the problem.
@@ -263,6 +267,10 @@ Work on a dedicated branch in a separate worktree for the local Markdown ticket.
 ### Runtime isolation
 
 Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
+
+### Parallel subagents
+
+Use subagents to parallelize independent, non-overlapping work when safe (such as sibling crates, frontend/backend modules, migrations, tests, or research), running up to N subagents concurrently where N is the host’s CPU core count (check via \`nproc\` or equivalent). Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.
 
 ### Code cleanup
 
@@ -442,6 +450,10 @@ Work on a dedicated branch in a separate worktree for the local Markdown ticket.
 
 Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
 
+### Parallel subagents
+
+Use subagents to parallelize independent, non-overlapping work when safe (such as sibling crates, frontend/backend modules, migrations, tests, or research), running up to N subagents concurrently where N is the host’s CPU core count (check via \`nproc\` or equivalent). Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.
+
 ### Code cleanup
 
 Before delivery, review every touched file and the final diff. Remove unnecessary generated comments, defensive checks, casts, abstractions, and duplication. Follow surrounding conventions and keep the implementation proportional to the problem.
@@ -617,6 +629,10 @@ Work on a dedicated branch in a separate worktree for the local Markdown ticket.
 ### Runtime isolation
 
 Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.
+
+### Parallel subagents
+
+Use subagents to parallelize independent, non-overlapping work when safe (such as sibling crates, frontend/backend modules, migrations, tests, or research), running up to N subagents concurrently where N is the host’s CPU core count (check via \`nproc\` or equivalent). Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.
 
 ### Code cleanup
 

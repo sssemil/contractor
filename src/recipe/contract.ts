@@ -179,6 +179,10 @@ const templates: Record<ModuleId, Template> = {
     section: 'Working rules', title: 'Runtime isolation',
     render: () => 'Inspect existing listeners and containers before allocating free ports. Use a unique Compose project when containers are selected; check rendered port mappings, names, volumes, and networks. Verify actual bindings after startup. Keep a local runtime record with URLs, resource names, and scoped start/stop commands, excluding secrets. Configure APIs, WebSockets, and auth callbacks for the actual review origin.',
   },
+  subagents: {
+    section: 'Working rules', title: 'Parallel subagents',
+    render: () => 'Use subagents to parallelize independent, non-overlapping work when safe (such as sibling crates, frontend/backend modules, migrations, tests, or research), running up to N subagents concurrently where N is the host’s CPU core count (check via `nproc` or equivalent). Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.',
+  },
   chromium: {
     section: 'Working rules', title: 'Persistent Chromium',
     render: ({ resolved }) => paragraphs(

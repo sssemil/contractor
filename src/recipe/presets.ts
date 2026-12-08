@@ -20,7 +20,7 @@ export function createPreset(id: PresetId): RecipeConfig {
   }
   if (id === 'lean') {
     config.skills.selected = [...uiSkillIds];
-    config.selected = ['git', 'cleanup', 'verification'];
+    config.selected = ['git', 'subagents', 'cleanup', 'verification'];
     config.workflow.questions = 'native';
   }
   if (id === 'workers') {
@@ -39,7 +39,7 @@ export function createPreset(id: PresetId): RecipeConfig {
     config.deployment.target = 'vps';
     config.deployment.vpsProvider = 'hetzner';
     config.deployment.cloudflareDns = true;
-    config.selected = ['database', 'redis', 'emailCode', 'kani', 'docker', 'git', 'worktrees', 'runtime', 'cleanup', 'verification'];
+    config.selected = ['database', 'redis', 'emailCode', 'kani', 'docker', 'git', 'worktrees', 'runtime', 'subagents', 'cleanup', 'verification'];
     config.skills.selected = [
       ...uiSkillIds,
       'better-auth-protocols', 'kani-verified-rust', 'rust-clean-api',
@@ -53,7 +53,7 @@ export function createPreset(id: PresetId): RecipeConfig {
     config.rustArchitecture = micro ? 'microservices' : 'monolith';
     config.deployment.target = 'workers';
     config.deployment.cloudflareDns = true;
-    config.selected = ['database', 'emailCode', 'kani', 'git', 'worktrees', 'runtime', 'cleanup', 'verification'];
+    config.selected = ['database', 'emailCode', 'kani', 'git', 'worktrees', 'runtime', 'subagents', 'cleanup', 'verification'];
     config.skills.selected = [
       ...uiSkillIds,
       'better-auth-protocols', 'kani-verified-rust', 'rust-cloudflare-workers',

@@ -180,7 +180,7 @@ export function Configurator({ config, onChange, group, resolved, active, onHigh
         <TextField label="Skill usage note (optional)" value={config.skills.note} onChange={(value) => updateSkills('note', value)} multiline />
       </>)}
       <h3 className="control-heading">Repository & workspace</h3>
-      {options(['git', 'worktrees', 'runtime'])}
+      {options(['git', 'worktrees', 'runtime', 'subagents'])}
       {resolved.active.has('git') && <TextField label="Repository remote" value={config.workflow.remote} onChange={(value) => updateWorkflow('remote', value)} placeholder="https://github.com/you/project.git" maxLength={2_048} hint="Optional. Existing remotes are preserved until conflicts are resolved." />}
       <h3 className="control-heading">Shared review environment</h3>{options(['chromium', 'tailnet'])}
       <h3 className="control-heading">Delivery standards</h3>{options(['cleanup', 'verification', 'demo', 'wrapup'])}

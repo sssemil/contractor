@@ -3,7 +3,7 @@ import { skillIds, uiSkillIds } from './skills';
 
 export const moduleIds = [
   'monorepo', 'database', 'redis', 'kani', 'docker', 'auth', 'email',
-  'password', 'emailCode', 'google', 'git', 'worktrees', 'runtime',
+  'password', 'emailCode', 'google', 'git', 'worktrees', 'runtime', 'subagents',
   'chromium', 'tailnet', 'cleanup', 'verification', 'demo', 'wrapup',
 ] as const;
 export type ModuleId = typeof moduleIds[number];
@@ -73,7 +73,7 @@ export function emptyRecipe(): RecipeConfig {
 
 export function defaultRecipe(): RecipeConfig {
   const config = emptyRecipe();
-  config.selected = ['monorepo', 'database', 'redis', 'password', 'emailCode', 'google', 'docker', 'git', 'worktrees', 'runtime', 'chromium', 'tailnet', 'cleanup', 'verification', 'demo', 'wrapup'];
+  config.selected = ['monorepo', 'database', 'redis', 'password', 'emailCode', 'google', 'docker', 'git', 'worktrees', 'runtime', 'subagents', 'chromium', 'tailnet', 'cleanup', 'verification', 'demo', 'wrapup'];
   config.deployment.cloudflareDns = true;
   config.ui.style = 'polished';
   config.ui.color = 'blue';

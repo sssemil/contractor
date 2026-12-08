@@ -28,6 +28,7 @@ export const modules: Module[] = [
   { id: 'git', label: 'Initialize Git', description: 'Initialize a fresh repository and optionally set its remote.', color: '#aa5336', group: 'workflow', requires: [] },
   { id: 'worktrees', label: 'Isolated worktrees', description: 'Give each task its own branch and working directory.', color: '#7f5ca3', group: 'workflow', requires: ['git'] },
   { id: 'runtime', label: 'Runtime isolation', description: 'Allocate free ports and preserve unrelated services.', color: '#267785', group: 'workflow', requires: [] },
+  { id: 'subagents', label: 'Parallel subagents', description: 'Use subagents for safe parallel work, up to the host CPU core count.', color: '#5f68a4', group: 'workflow', requires: [] },
   { id: 'chromium', label: 'Persistent Chromium', description: 'Share a local browser profile with your coding agent.', color: '#4c7396', group: 'workflow', requires: [] },
   { id: 'tailnet', label: 'Tailnet review access', description: 'Keep the review instance reachable through Tailscale.', color: '#5a6d91', group: 'workflow', requires: [] },
   { id: 'cleanup', label: 'Code cleanup', description: 'Review touched code and remove unnecessary generated clutter.', color: '#797536', group: 'workflow', requires: [] },
