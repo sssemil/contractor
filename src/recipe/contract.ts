@@ -181,7 +181,7 @@ const templates: Record<ModuleId, Template> = {
   },
   subagents: {
     section: 'Working rules', title: 'Parallel subagents',
-    render: () => 'Use subagents to parallelize independent, non-overlapping work when safe (such as sibling crates, frontend/backend modules, migrations, tests, or research), running up to N subagents concurrently where N is the host’s CPU core count (check via `nproc` or equivalent). Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.',
+    render: () => 'Actively delegate independent, non-overlapping slices of work in parallel when safe (such as sibling crates/services, frontend vs. backend modules, migrations, tests, or research) instead of doing them sequentially, running up to N subagents concurrently where N is the host’s CPU core count (check via `nproc` or equivalent). Use your agent’s native subagent tool, or fall back to `delegate_task` if your harness does not expose a native subagent tool. Give each subagent disjoint file ownership and clear acceptance criteria, then integrate and verify the combined workspace yourself.',
   },
   chromium: {
     section: 'Working rules', title: 'Persistent Chromium',
