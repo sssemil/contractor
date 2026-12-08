@@ -21,7 +21,7 @@ export const modules: Module[] = [
   { id: 'kani', label: 'Kani verified core', description: 'Zero-dependency Rust core crate verified with Kani model-checking proofs.', color: '#b04a2e', group: 'stack', requires: ['verification'] },
   { id: 'docker', label: 'Docker', description: 'Compose services for isolated local development.', color: '#356fa4', group: 'infrastructure', requires: [], workersExcluded: true },
   { id: 'auth', label: 'Better Auth', description: 'Shared authentication and persistent sessions.', color: '#7c53a7', group: 'stack', requires: ['database'], internal: true },
-  { id: 'email', label: 'Resend email', description: 'Transactional email with your sender domain.', color: '#a04f75', group: 'stack', requires: [] },
+  { id: 'email', label: 'Transactional email', description: 'Cloudflare Email Service on Workers or Resend with your sender domain.', color: '#a04f75', group: 'stack', requires: [] },
   { id: 'password', label: 'Email & password', description: 'Signup, signin, email verification, and password recovery.', color: '#6553b3', group: 'stack', requires: ['auth', 'email'] },
   { id: 'emailCode', label: 'Email code', description: 'Passwordless login with a short-lived email code.', color: '#96672a', group: 'stack', requires: ['auth', 'email'] },
   { id: 'google', label: 'Google login', description: 'Google OAuth with environment-specific callbacks.', color: '#3a7a86', group: 'stack', requires: ['auth'] },

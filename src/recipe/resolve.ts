@@ -6,6 +6,7 @@ export interface Resolution {
   requiredBy: Map<ModuleId, Set<SourceId>>;
   excluded: ModuleId[];
   dns: boolean;
+  emailProvider: RecipeConfig['emailProvider'];
 }
 
 export function resolveRecipe(config: RecipeConfig): Resolution {
@@ -29,6 +30,7 @@ export function resolveRecipe(config: RecipeConfig): Resolution {
     requiredBy,
     excluded,
     dns: config.deployment.cloudflareDns,
+    emailProvider: config.deployment.target === 'workers' ? config.emailProvider : 'resend',
   };
 }
 

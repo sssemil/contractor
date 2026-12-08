@@ -35,7 +35,7 @@ test('builds a prompt, highlights its sources, and persists the current draft', 
   await page.keyboard.press('Space');
   await expect(page.getByRole('checkbox', { name: 'Database + Drizzle', exact: true })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Database + Drizzle', exact: true })).toBeDisabled();
-  await expect(page.getByRole('checkbox', { name: 'Resend email', exact: true })).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Transactional email', exact: true })).not.toBeChecked();
   await page.locator('#control-google').hover();
   await expect(page.locator('[data-block="google"]')).toHaveClass(/block-highlighted/);
   await expect(page.locator('[data-block="database"]')).toHaveClass(/block-highlighted/);
@@ -264,6 +264,10 @@ test('selects Kani VPS and Kani Cloudflare presets with Rust backend and clean c
   await expect(page.getByLabel('Rust architecture', { exact: true })).toHaveValue('microservices');
   await expect(page.locator('.baseline-card')).toContainText('Rust Microservices (workers-rs) + React');
   await expect(page.getByLabel('Generated Markdown')).toHaveValue(/Cloudflare Service Bindings/);
+  await expect(page.getByLabel('Email provider', { exact: true })).toHaveValue('cloudflare_email_service');
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/\[\[send_email\]\] name = "EMAIL"/);
+  await page.getByLabel('Email provider', { exact: true }).selectOption('resend');
+  await expect(page.getByLabel('Generated Markdown')).toHaveValue(/Use Resend for transactional email/);
   await expect(page.getByLabel('Generated Markdown')).not.toHaveValue(/Better Auth|Drizzle|Postgres|Redis|Docker|Tokio/);
 
   await page.getByRole('button', { name: 'Kani VPS Services', exact: true }).click();

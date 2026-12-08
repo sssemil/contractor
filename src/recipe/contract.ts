@@ -138,15 +138,21 @@ const templates: Record<ModuleId, Template> = {
   },
   email: {
     section: 'Infrastructure', title: 'Email delivery',
-    render: ({ config }) => paragraphs(
-      config.emailProvider === 'cloudflare_email_service'
-        ? 'Use Cloudflare Email Service natively via `[[send_email]] name = "EMAIL"` and `EMAIL_FROM` set to ' +
-          valueOr(config.emailFrom, '<verified sender address>') +
-          ' in `wrangler.toml` (with optional Resend fallback when `RESEND_API_KEY` is configured). In the Workers `send_email` payload, pass `to: ["user@example.com"]` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.'
-        : 'Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as ' +
-          valueOr(config.emailFrom, '<verified sender address>') + '. Verify the sender domain and document its DNS requirements.',
-      'Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.',
-    ),
+    render: ({ config, resolved }) => {
+      const wranglerFile = config.backend === 'rust'
+        ? (config.rustArchitecture === 'microservices' ? '`crates/svc-auth/wrangler.toml`' : '`crates/api/wrangler.toml`')
+        : '`wrangler.toml`';
+      return paragraphs(
+        resolved.emailProvider === 'cloudflare_email_service'
+          ? 'Use Cloudflare Email Service natively via `[[send_email]] name = "EMAIL"` and `EMAIL_FROM` set to ' +
+            valueOr(config.emailFrom, '<verified sender address>') +
+            ' in ' + wranglerFile +
+            ' (with optional Resend fallback when `RESEND_API_KEY` is configured). In the Workers `send_email` payload, pass `to: ["user@example.com"]` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.'
+          : 'Use Resend for transactional email. Configure RESEND_API_KEY as a secret and EMAIL_FROM as ' +
+            valueOr(config.emailFrom, '<verified sender address>') + '. Verify the sender domain and document its DNS requirements.',
+        'Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.',
+      );
+    },
   },
   password: {
     section: 'Authentication', title: 'Email and password',
@@ -301,7 +307,7 @@ export function buildContract(config: RecipeConfig) {
     if (!resolved.active.has(module.id)) continue;
     const template = templates[module.id];
     const attribution = blockSources(module.id, resolved);
-    if (['database', 'docker', 'auth'].includes(module.id)) attribution.push('deployment');
+    if (['database', 'docker', 'auth', 'email'].includes(module.id)) attribution.push('deployment');
     if (module.id === 'docker') {
       if (resolved.active.has('database')) attribution.push('database');
       if (resolved.active.has('redis')) attribution.push('redis');

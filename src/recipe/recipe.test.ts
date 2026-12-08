@@ -3,6 +3,7 @@ import { buildContract, sections } from './contract';
 import { defaultRecipe, emptyRecipe, exportReady, filename, MAX_RECIPE_BYTES, moduleIds, parseRecipe } from './config';
 import { moduleById, modules, sources } from './catalog';
 import { resolveRecipe } from './resolve';
+import { createPreset } from './presets';
 import { kaniCfFixture, kaniCfServicesFixture, kaniVpsFixture, kaniVpsServicesFixture, minimalFixture, vpsFixture, workersFixture } from './fixtures';
 
 describe('recipe resolution', () => {
@@ -299,6 +300,18 @@ describe('contract generation', () => {
     expect(separated).toContain('never auto-create accounts on signin');
     expect(separated).toContain('Use Resend for transactional email');
     expect(separated).not.toContain('[[send_email]]');
+
+    const workersPreset = createPreset('workers');
+    expect(workersPreset.emailProvider).toBe('cloudflare_email_service');
+    const workersOut = buildContract(workersPreset).markdown;
+    expect(workersOut).toContain('`wrangler.toml`');
+    expect(workersOut).toContain('[[send_email]] name = "EMAIL"');
+
+    const nonWorkers = vpsFixture();
+    nonWorkers.emailProvider = 'cloudflare_email_service';
+    const vpsOut = buildContract(nonWorkers).markdown;
+    expect(vpsOut).toContain('Use Resend for transactional email');
+    expect(vpsOut).not.toContain('[[send_email]]');
   });
 });
 

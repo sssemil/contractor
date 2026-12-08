@@ -35,8 +35,18 @@ export function Configurator({ config, onChange, group, resolved, active, onHigh
     onChange({ ...config, ui: { ...config.ui, [key]: value } });
   const updateWorkflow = <K extends keyof RecipeConfig['workflow']>(key: K, value: RecipeConfig['workflow'][K]) =>
     onChange({ ...config, workflow: { ...config.workflow, [key]: value } });
-  const updateDeployment = <K extends keyof RecipeConfig['deployment']>(key: K, value: RecipeConfig['deployment'][K]) =>
+  const updateDeployment = <K extends keyof RecipeConfig['deployment']>(key: K, value: RecipeConfig['deployment'][K]) => {
+    if (key === 'target') {
+      const target = value as RecipeConfig['deployment']['target'];
+      onChange({
+        ...config,
+        emailProvider: target === 'workers' ? 'cloudflare_email_service' : config.emailProvider,
+        deployment: { ...config.deployment, target },
+      });
+      return;
+    }
     onChange({ ...config, deployment: { ...config.deployment, [key]: value } });
+  };
   const updateSkills = <K extends keyof RecipeConfig['skills']>(key: K, value: RecipeConfig['skills'][K]) =>
     onChange({ ...config, skills: { ...config.skills, [key]: value } });
   const wrap = (id: SourceId, children: ReactNode) =>
@@ -139,8 +149,17 @@ export function Configurator({ config, onChange, group, resolved, active, onHigh
       <h3 className="control-heading">Email delivery</h3>
       {options(['email'])}
       {resolved.active.has('email') && <>
-        <SelectField label="Email provider" value={config.emailProvider} onChange={(emailProvider) => onChange({ ...config, emailProvider })}>
-          <option value="cloudflare_email_service">Cloudflare Email Service ([[send_email]])</option>
+        <SelectField
+          label="Email provider"
+          value={resolved.emailProvider}
+          onChange={(emailProvider) => onChange({ ...config, emailProvider })}
+          hint={config.deployment.target === 'workers'
+            ? 'Defaults to Cloudflare Email Service on Workers; switch to Resend anytime.'
+            : 'Cloudflare Email Service requires the Cloudflare Workers deployment target.'}
+        >
+          <option value="cloudflare_email_service" disabled={config.deployment.target !== 'workers'}>
+            Cloudflare Email Service ([[send_email]]){config.deployment.target !== 'workers' ? ' — Workers only' : ''}
+          </option>
           <option value="resend">Resend (RESEND_API_KEY)</option>
         </SelectField>
         <TextField label="Sender address" value={config.emailFrom} onChange={(emailFrom) => onChange({ ...config, emailFrom })} placeholder="hello@your-domain.com" maxLength={320} hint="Optional. Leave blank to generate a setup placeholder." />

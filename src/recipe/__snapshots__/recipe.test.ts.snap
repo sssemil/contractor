@@ -46,7 +46,7 @@ Keep \`crates/core\` (package \`app-core\`, avoiding the name \`core\` so it nev
 
 ### Email delivery
 
-Use Cloudflare Email Service natively via \`[[send_email]] name = "EMAIL"\` and \`EMAIL_FROM\` set to hello@example\\.com in \`wrangler.toml\` (with optional Resend fallback when \`RESEND_API_KEY\` is configured). In the Workers \`send_email\` payload, pass \`to: ["user@example.com"]\` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.
+Use Cloudflare Email Service natively via \`[[send_email]] name = "EMAIL"\` and \`EMAIL_FROM\` set to hello@example\\.com in \`crates/api/wrangler.toml\` (with optional Resend fallback when \`RESEND_API_KEY\` is configured). In the Workers \`send_email\` payload, pass \`to: ["user@example.com"]\` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.
 
 Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
 
@@ -220,7 +220,7 @@ Keep \`crates/contracts-common\` (tiny cross-cutting primitives only: IDs, roles
 
 ### Email delivery
 
-Use Cloudflare Email Service natively via \`[[send_email]] name = "EMAIL"\` and \`EMAIL_FROM\` set to hello@example\\.com in \`wrangler.toml\` (with optional Resend fallback when \`RESEND_API_KEY\` is configured). In the Workers \`send_email\` payload, pass \`to: ["user@example.com"]\` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.
+Use Cloudflare Email Service natively via \`[[send_email]] name = "EMAIL"\` and \`EMAIL_FROM\` set to hello@example\\.com in \`crates/svc-auth/wrangler.toml\` (with optional Resend fallback when \`RESEND_API_KEY\` is configured). In the Workers \`send_email\` payload, pass \`to: ["user@example.com"]\` as a string array (recipient objects require a display name). Include the Cloudflare Dashboard onboarding step (**Compute → Email Service → Email Sending → Onboard Domain**) and DNS verification in the deployment checklist.
 
 Write concise, accessible email templates for the selected authentication flows. For local development, document how to configure a test sender; show an actionable configuration error when email is unavailable. Never claim that an email was sent when the provider rejected it. Keep tokens and codes out of committed files and logs.
 

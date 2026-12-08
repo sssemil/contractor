@@ -25,6 +25,7 @@ export function createPreset(id: PresetId): RecipeConfig {
   }
   if (id === 'workers') {
     config.selected = config.selected.filter((module) => module !== 'docker');
+    config.emailProvider = 'cloudflare_email_service';
     config.deployment.target = 'workers';
     config.deployment.cloudflareDns = true;
   }
@@ -84,7 +85,7 @@ export function matchingPreset(config: RecipeConfig): PresetId | undefined {
     recipe.backend === 'rust' ? recipe.rustArchitecture : 'monolith',
     recipe.authFlowMode,
     recipe.selected.includes('google') ? recipe.googleAutoLink : true,
-    recipe.emailProvider,
+    recipe.deployment.target === 'workers' ? recipe.emailProvider : 'resend',
     [...recipe.selected].sort(),
     recipe.deployment.target, recipe.deployment.vpsProvider, recipe.deployment.cloudflareDns,
     recipe.ui.style, recipe.ui.navigation, recipe.ui.theme, recipe.ui.color,
