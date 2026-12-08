@@ -16,7 +16,7 @@ Every repository gets a concise root `AGENTS.md` with four sections and zero flu
 ## Code organization & commits
 
 - **Avoid god files**: split modules, route handlers, services, contracts, and UI pages by domain/route/feature once a file approaches ~300–400 lines (never accumulate 600–1000-line `mod.rs`, `application.rs`, `lib.rs`, or `settings.tsx` catch-alls).
-- **Commit frequently in `<750` LoC milestones**: make small, logical, reviewable commits (e.g., workspace scaffold, contracts + proofs, each service, gateway, UI screens, E2E/CI) instead of dumping an entire MVP into one giant commit.
+- **Commit incrementally as you go (`<750` LoC milestones)**: run `git commit` immediately after each green milestone (e.g., workspace scaffold, contracts + proofs, each service, gateway, UI screens, E2E/CI) instead of leaving thousands of LoC uncommitted until the end or retroactively slicing a monolithic diff.
 
 ## Work tracking & isolation
 

@@ -164,7 +164,7 @@ const templates: Record<ModuleId, Template> = {
   git: {
     section: 'Working rules', title: 'Git repository',
     render: ({ config }) => paragraphs(
-      'If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Commit frequently in logical, reviewable milestones (target <750 LoC per commit; never dump an entire MVP or feature into one monolithic commit). Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.',
+      'If the project is not already a Git repository, initialize it and establish the initial branch. Preserve existing history and unrelated changes. Commit incrementally as you go—immediately after each green milestone (e.g., scaffold, contracts + proofs, each service, gateway, UI, E2E/CI)—targeting <750 LoC per commit; never wait until the end to dump an entire MVP into one commit or retroactively slice it. Add appropriate ignore rules for dependencies, build output, environment files, and runtime state.',
       config.workflow.remote.trim()
         ? 'Use this repository remote: ' + valueOr(config.workflow.remote, '') + '. Inspect existing remotes before adding or changing one; do not overwrite a different remote without resolving the conflict.'
         : 'Leave the remote unset until a repository URL is supplied.',

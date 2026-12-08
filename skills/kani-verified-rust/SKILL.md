@@ -35,4 +35,4 @@ Keep pure domain invariants isolated, dependency-free, and machine-verified with
 
 Add `scripts/check-scope.sh` and `.github/workflows/ci.yml`:
 - Fail if `\bunsafe\b` or `kani::(assume|proof)` appears in any `.rs` file outside `crates/proofs` (excluding `#![forbid(unsafe_code)]` attributes).
-- Run `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `scripts/check-scope.sh`, and `cargo kani -p proofs` (skipping `cargo kani` locally only with an explicit skipped notice if `cargo-kani` is not installed).
+- Run `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `scripts/check-scope.sh`, and `cargo kani -p proofs --output-format terse` (skipping `cargo kani` locally only with an explicit skipped notice if `cargo-kani` is not installed). Do not run concurrent `cargo` builds against the same `target/` directory while `cargo kani` is running (use a separate `CARGO_TARGET_DIR` if running in parallel) to avoid Cargo lock contention.
