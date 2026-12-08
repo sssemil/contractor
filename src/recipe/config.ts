@@ -17,6 +17,7 @@ export const recipeSchema = z.object({
   backend: z.enum(['tanstack', 'rust']),
   rustArchitecture: z.enum(['monolith', 'microservices']),
   authFlowMode: z.enum(['unified_auto_create', 'separate_signin_signup']),
+  googleAutoLink: z.boolean(),
   emailProvider: z.enum(['cloudflare_email_service', 'resend']),
   product: z.object({
     name: z.string().max(160),
@@ -64,6 +65,7 @@ export function emptyRecipe(): RecipeConfig {
     backend: 'tanstack',
     rustArchitecture: 'monolith',
     authFlowMode: 'unified_auto_create',
+    googleAutoLink: true,
     emailProvider: 'resend',
     product: { name: '', description: '', audience: '', requirements: '', exclusions: '', screens: '' },
     selected: [],

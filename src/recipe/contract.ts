@@ -97,9 +97,12 @@ const templates: Record<ModuleId, Template> = {
   auth: {
     section: 'Authentication', title: 'Authentication foundation',
     render: ({ config, resolved }) => {
+      const linkRule = resolved.active.has('google') && config.googleAutoLink
+        ? 'automatically link Google OAuth to an existing account with the same verified email (`email_verified === true`), while rejecting unverified OAuth emails'
+        : 'block unlinked cross-provider email collisions (`account_not_linked`)';
       const flowRule = config.authFlowMode === 'unified_auto_create'
-        ? 'Use `auth_flow_mode: unified_auto_create` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (`account_not_linked`). After first-time sign-in whenever `session.user.onboardingComplete === false`, route to the onboarding step backed by `POST /api/auth/complete-onboarding` (persisting display name, optional `@handle`, `onboarding_complete = 1`, `terms_accepted_at`, `terms_version`, and `privacy_version`, and refreshing the session cache) and scaffold real `/terms` and `/privacy` routes.'
-        : 'Use `auth_flow_mode: separate_signin_signup`: enforce strict `signin` vs `signup` intents (never auto-creating accounts on `signin`) and block unlinked cross-provider email collisions (`account_not_linked`).';
+        ? 'Use `auth_flow_mode: unified_auto_create` (single entry screen, no Sign in / Sign up tabs): both Email OTP and Google OAuth create a verified account on first login or sign into the existing account on return, and ' + linkRule + '. After first-time sign-in whenever `session.user.onboardingComplete === false`, route to the onboarding step backed by `POST /api/auth/complete-onboarding` (persisting display name, optional `@handle`, `onboarding_complete = 1`, `terms_accepted_at`, `terms_version`, and `privacy_version`, and refreshing the session cache) and scaffold real `/terms` and `/privacy` routes.'
+        : 'Use `auth_flow_mode: separate_signin_signup`: enforce strict `signin` vs `signup` intents (never auto-creating accounts on `signin`) and ' + linkRule + '.';
       const displayNameAndShell = 'Never hardcode generic placeholder display names (such as `"Learner"` or `"User"`): derive initial display names from OAuth `profile` claims or the email local-part (left of `@`, trimmed and safely bounded to the DB byte limit), with the same email local-part fallback in UI components. Ship the standard sidebar-footer Account Popover and dual-pane Account Settings modal (profile photo/deterministic geometric avatar picker, editable name, email, linked accounts, and sign-in & active sessions via `GET /api/auth/sessions` and `DELETE /api/auth/sessions/:id`).';
       if (config.backend === 'rust') {
         const micro = config.rustArchitecture === 'microservices';
@@ -181,7 +184,9 @@ const templates: Record<ModuleId, Template> = {
           ? ' Under `unified_auto_create`, first-time Google login creates a verified account (then enters onboarding when `onboardingComplete === false`) and returning Google login signs into the existing account.'
           : ' Under `separate_signin_signup`, enforce distinct signin vs signup intent.') +
         ' Document Google Cloud OAuth consent setup, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and the exact authorized origins and callback URLs for local, staging, and production environments. Keep secrets in ignored local files or deployment secrets. If credentials are missing, mark Google login unavailable with setup instructions.',
-      'Handle canceled consent and provider errors, and block unlinked cross-provider email collisions (`account_not_linked`) instead of merging unrelated identities.',
+      config.googleAutoLink
+        ? 'Handle canceled consent and provider errors. Auto-link Google to an existing account when Google returns `email_verified === true` and the normalized email matches (create the linked `google` provider record and issue a session); reject unverified OAuth emails.'
+        : 'Handle canceled consent and provider errors, and block unlinked cross-provider email collisions (`account_not_linked`) instead of merging unrelated identities.',
       resolved.active.has('chromium')
         ? 'Use the selected persistent Chromium session for Google Console and consent setup. The user completes password and MFA prompts directly in that browser.'
         : 'Have the user complete provider authentication and MFA in their own browser when needed.',

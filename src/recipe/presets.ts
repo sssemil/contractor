@@ -83,6 +83,7 @@ export function matchingPreset(config: RecipeConfig): PresetId | undefined {
     recipe.backend,
     recipe.backend === 'rust' ? recipe.rustArchitecture : 'monolith',
     recipe.authFlowMode,
+    recipe.selected.includes('google') ? recipe.googleAutoLink : true,
     recipe.emailProvider,
     [...recipe.selected].sort(),
     recipe.deployment.target, recipe.deployment.vpsProvider, recipe.deployment.cloudflareDns,

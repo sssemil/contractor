@@ -116,21 +116,35 @@ export function Configurator({ config, onChange, group, resolved, active, onHigh
           : 'Selecting a method includes Better Auth and its prerequisites.'}
       </p>
       {options(['password', 'emailCode', 'google', 'auth'])}
-      {resolved.active.has('auth') && wrap('auth', (
+      {resolved.active.has('google') && (
+        <label className="option-row" htmlFor="option-google-autolink">
+          <Checkbox
+            id="option-google-autolink"
+            aria-label="Auto-link Google to matching email"
+            checked={config.googleAutoLink}
+            onCheckedChange={(value) => onChange({ ...config, googleAutoLink: value === true })}
+          />
+          <span className="option-text">
+            <span className="option-label">Auto-link Google to matching email<span className="source-dot" style={{ background: sources.google.color }} /></span>
+            <span className="option-description">Automatically link Google OAuth to an existing account with the same verified email instead of failing with account_not_linked.</span>
+          </span>
+        </label>
+      )}
+      {resolved.active.has('auth') && (
         <SelectField label="Auth flow mode" value={config.authFlowMode} onChange={(authFlowMode) => onChange({ ...config, authFlowMode })}>
           <option value="unified_auto_create">Unified auto-create (single screen, B2C default)</option>
           <option value="separate_signin_signup">Separate sign in &amp; sign up (B2B / invite-only)</option>
         </SelectField>
-      ))}
+      )}
       <h3 className="control-heading">Email delivery</h3>
       {options(['email'])}
-      {resolved.active.has('email') && wrap('email', <>
+      {resolved.active.has('email') && <>
         <SelectField label="Email provider" value={config.emailProvider} onChange={(emailProvider) => onChange({ ...config, emailProvider })}>
           <option value="cloudflare_email_service">Cloudflare Email Service ([[send_email]])</option>
           <option value="resend">Resend (RESEND_API_KEY)</option>
         </SelectField>
         <TextField label="Sender address" value={config.emailFrom} onChange={(emailFrom) => onChange({ ...config, emailFrom })} placeholder="hello@your-domain.com" maxLength={320} hint="Optional. Leave blank to generate a setup placeholder." />
-      </>)}
+      </>}
     </>}
     {group === 'infrastructure' && <>
       {wrap('deployment', <>

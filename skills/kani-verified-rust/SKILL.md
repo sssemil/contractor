@@ -28,7 +28,7 @@ Keep pure domain invariants isolated, dependency-free, and machine-verified with
 - Write `#[kani::proof]` harnesses under `#[cfg(kani)]` using **symbolic `kani::any()` inputs** (not hardcoded test literals) covering all applicable core invariants:
   - RBAC/authorization matrix (no privilege escalation, non-owners denied, last-owner protection)
   - Capability token construction, expiry at exact deadline, and audience separation
-  - Auth/OTP/session expiry, attempt-limit bounds, `auth_flow_mode` intent rules (`unified_auto_create` vs `separate_signin_signup`), and cross-provider collision rejection (`account_not_linked`) when auth is present
+  - Auth/OTP/session expiry, attempt-limit bounds, `auth_flow_mode` intent rules (`unified_auto_create` vs `separate_signin_signup`), and Google OAuth linking rules (requiring `email_verified === true` when `google_auto_link` is enabled, or rejecting with `account_not_linked` when disabled) when auth is present
   - Input validation / UTF-8 byte limits / ID format bounds
   - State machine transitions and event/idempotency invariants
 

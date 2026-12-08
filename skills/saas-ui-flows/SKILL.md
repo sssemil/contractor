@@ -10,7 +10,7 @@ Reusable UX patterns distilled from production apps so every project starts with
 ## 1. Auth Canvas & 3-Step Passwordless Flow (`/login`, `/login/check-email`, `/login/complete`, `/terms`, `/privacy`)
 
 Honor the recipe's `auth_flow_mode`:
-- **`unified_auto_create`** (default for passwordless B2C Email OTP + OAuth): single entry screen, no Sign in / Sign up tabs. Both Email 6-digit OTP and Google OAuth create a verified account on first login or sign into the existing account on return, while still blocking unlinked cross-provider email collisions (`account_not_linked`).
+- **`unified_auto_create`** (default for passwordless B2C Email OTP + OAuth): single entry screen, no Sign in / Sign up tabs. Both Email 6-digit OTP and Google OAuth create a verified account on first login or sign into the existing account on return (auto-linking Google to a matching verified email when `google_auto_link` is enabled, or surfacing `account_not_linked` when disabled).
 - **`separate_signin_signup`** (opt-in for B2B / invite-only): enforce strict `signin` vs `signup` intents; never auto-create accounts on `signin`.
 
 ### Exact 3-step passwordless flow (`unified_auto_create`)

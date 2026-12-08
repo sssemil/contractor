@@ -274,13 +274,15 @@ describe('contract generation', () => {
     cf.selected = [...cf.selected, 'google'];
     const unified = buildContract(cf).markdown;
     expect(cf.authFlowMode).toBe('unified_auto_create');
+    expect(cf.googleAutoLink).toBe(true);
     expect(cf.emailProvider).toBe('cloudflare_email_service');
     expect(unified).toContain('auth_flow_mode: unified_auto_create');
     expect(unified).toContain('POST /api/auth/complete-onboarding');
     expect(unified).toContain('/terms');
     expect(unified).toContain('/privacy');
     expect(unified).toContain('scope=openid email profile');
-    expect(unified).toContain('account_not_linked');
+    expect(unified).toContain('email_verified === true');
+    expect(unified).not.toContain('account_not_linked');
     expect(unified).toContain('GET /api/auth/sessions');
     expect(unified).toContain('DELETE /api/auth/sessions/:id');
     expect(unified).toContain('[[send_email]] name = "EMAIL"');
@@ -289,9 +291,11 @@ describe('contract generation', () => {
     expect(unified).toContain('Never hardcode generic placeholder display names');
 
     cf.authFlowMode = 'separate_signin_signup';
+    cf.googleAutoLink = false;
     cf.emailProvider = 'resend';
     const separated = buildContract(cf).markdown;
     expect(separated).toContain('auth_flow_mode: separate_signin_signup');
+    expect(separated).toContain('account_not_linked');
     expect(separated).toContain('never auto-create accounts on signin');
     expect(separated).toContain('Use Resend for transactional email');
     expect(separated).not.toContain('[[send_email]]');

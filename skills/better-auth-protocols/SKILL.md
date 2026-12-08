@@ -64,14 +64,16 @@ All `POST` endpoints accept/return `application/json` and require `Origin` to ma
 - `GET /api/config` → `{ google: boolean, authFlowMode: "unified_auto_create" | "separate_signin_signup" }` so the UI enables/disables Google and renders the matching flow cleanly.
 - `POST /api/auth/sign-in/social` (`{ provider: "google", callbackURL, errorCallbackURL }`) → generates PKCE + signed `state` cookie, requests **`scope=openid email profile`**, returns `{ url }` for redirect.
 - `GET /api/auth/callback/google` → validates `state`/PKCE, exchanges code for user info, and extracts `name` (and optional avatar URL) from Google claims—falling back to the email local-part if `name` is omitted (never a hardcoded placeholder).
-  - **Automatic account linking is DISABLED**: if the email already exists under another provider/method, redirect to `errorCallbackURL?error=account_not_linked` instead of merging identities.
+  - **Account linking (`google_auto_link`)**:
+    - When `google_auto_link` is **enabled** (default when Google login is on): if Google returns `email_verified === true` and an account with the same normalized email already exists, automatically link the `google` provider `account` row to that existing user and issue a session cookie (still reject unverified OAuth emails).
+    - When `google_auto_link` is **disabled**: if the email already exists under another provider/method, redirect to `errorCallbackURL?error=account_not_linked` instead of merging identities.
   - On user cancel: redirect with `?error=access_denied`.
-  - On success: under `unified_auto_create`, create (`onboardingComplete = false`) or find the Google `account`, issue session cookie, and redirect to validated `callbackURL` (or onboarding). Under `separate_signin_signup`, enforce the requested `signin` vs `signup` intent.
+  - On success: under `unified_auto_create`, create (`onboardingComplete = false`) or find/link the Google `account`, issue session cookie, and redirect to validated `callbackURL` (or onboarding). Under `separate_signin_signup`, enforce the requested `signin` vs `signup` intent.
 
 ## 3. Auth Flow Modes, Org Membership & Ownership Invariants
 
 ### Auth flow mode (`auth_flow_mode`)
-- **`unified_auto_create`** (default for passwordless B2C Email OTP + OAuth): single entry screen without Sign in / Sign up tabs. Both Email OTP and Google OAuth create a verified account on first login (entering Step 3 onboarding until `onboardingComplete === true`) or sign into the existing account on return. Still block unlinked cross-provider email collisions (`account_not_linked`).
+- **`unified_auto_create`** (default for passwordless B2C Email OTP + OAuth): single entry screen without Sign in / Sign up tabs. Both Email OTP and Google OAuth create a verified account on first login (entering Step 3 onboarding until `onboardingComplete === true`) or sign into the existing account on return (auto-linking Google to a matching verified email when `google_auto_link` is enabled, or rejecting with `account_not_linked` when disabled).
 - **`separate_signin_signup`** (opt-in for B2B / invite-only): `sign-in` MUST NEVER silently create an account. Choose either anti-enumeration (generic `200` on unknown email) or explicit UX (`404 account_not_found` with a `"Create an account"` CTA preserving email and `?return_to=`) and document it in `AGENTS.md`.
 - Password `sign-in` on an unverified user rejects login and surfaces an inline `"Resend verification link"` action (subject to cooldown).
 
