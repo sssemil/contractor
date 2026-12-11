@@ -23,10 +23,12 @@ function BrowserWindow({ width, height, children }: { width: number; height: num
 }
 
 function Database({ width, height, label }: { width: number; height: number; label: string }) {
+  const ry = 5;
+  const textY = Math.round((ry + 3.5 + height / 2) * 10) / 10;
   return <>
-    <path d={`M0 0v${height}c0 8 ${width} 8 ${width} 0V0`} fill={wash} />
-    <ellipse cx={width / 2} rx={width / 2} ry="6" fill={paper} />
-    <text x={width / 2} y={height - 2} className="mono">{label}</text>
+    <path d={`M0 0v${height}c0 7 ${width} 7 ${width} 0V0`} fill={wash} />
+    <ellipse cx={width / 2} rx={width / 2} ry={ry} fill={paper} />
+    <text x={width / 2} y={textY} className="mono">{label}</text>
   </>;
 }
 
@@ -143,7 +145,7 @@ function KaniServices({ workers = false }: { workers?: boolean }) {
       <g key={service} transform={`translate(${9 + index * 168} 64)`}>
         <rect width="146" height="125" rx="8" fill={wash} /><text x="73" y="17">{service} {workers ? 'Worker' : 'API'}</text>
         <g transform="translate(9 33)"><RustCore width={128} height={42} crate={`svc-${service.toLowerCase()}-contract`} /></g>
-        <g transform="translate(43 99)"><Database width={60} height={13} label={workers ? 'D1' : 'Postgres'} /></g>
+        <g transform="translate(39 95)"><Database width={68} height={19} label={workers ? 'D1' : 'Postgres'} /></g>
       </g>
     ))}
     <path d="M82 189v20h168v-20" strokeDasharray="3 4" />
