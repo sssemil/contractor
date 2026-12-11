@@ -217,6 +217,24 @@ test('shows one continuous form with defaults, editable presets, and undo', asyn
   await expect(page.getByLabel('Project name', { exact: false })).toHaveValue('A real project');
 });
 
+test('shows each service’s Rust core and opens architecture notes independently of selection', async ({ page }) => {
+  await page.goto('./');
+  await expect(page.locator('.preset-sketch svg')).toHaveCount(8);
+  for (const name of ['Kani VPS Services', 'Kani CF Services']) {
+    const select = page.getByRole('button', { name, exact: true });
+    await expect(select.getByText('Rust core', { exact: true })).toHaveCount(2);
+    for (const crate of ['svc-auth-contract', 'svc-billing-contract']) {
+      await expect(select.getByText(crate, { exact: true })).toBeVisible();
+    }
+    const notes = page.getByLabel(`${name} architecture notes`, { exact: true });
+    await notes.focus();
+    await notes.press('Enter');
+    await expect(notes.locator('..').getByText(/Auth and Billing/)).toBeVisible();
+    await expect(select).toHaveAttribute('aria-pressed', 'false');
+  }
+  await expect(page.getByRole('button', { name: 'Web app', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('presets and continuous scrolling work on a narrow screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
